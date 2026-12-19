@@ -121,8 +121,14 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   for (const m of movements) {
     const key = m.kind === "nft" ? `nft:${m.token}` : m.token;
     const entry = net.get(key) ?? { m, delta: 0n, nftOut: 0, nftIn: 0 };
-    if (m.from.toLowerCase() === focus) m.kind === "nft" ? entry.nftOut++ : (entry.delta -= m.amount);
-    if (m.to.toLowerCase() === focus) m.kind === "nft" ? entry.nftIn++ : (entry.delta += m.amount);
+    if (m.from.toLowerCase() === focus) {
+      if (m.kind === "nft") entry.nftOut++;
+      else entry.delta -= m.amount;
+    }
+    if (m.to.toLowerCase() === focus) {
+      if (m.kind === "nft") entry.nftIn++;
+      else entry.delta += m.amount;
+    }
     net.set(key, entry);
   }
   // Treat WETH wrap/unwrap as the same asset as ETH so a swap reads as one line.
