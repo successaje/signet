@@ -108,6 +108,8 @@ export interface Change {
   afterText?: string;
   /** 0..1, how much of the balance this change moves. Drives the bar in BalanceDiff. */
   share?: number;
+  /** Whose balance this is, when it isn't the wallet being looked at (e.g. the contract it called). */
+  owner?: string;
 }
 
 export interface TxCase {

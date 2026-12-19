@@ -323,6 +323,7 @@ export const BalanceChanges = defineComponent({
                       <span className="text-[14.5px] font-semibold text-ink">{c.symbol}</span>
                       {c.name && c.name !== c.symbol ? <span className="truncate text-[12px] text-faint">{c.name}</span> : null}
                     </div>
+                    {c.owner ? <div className="mt-0.5 truncate text-[11.5px] text-faint">held by {c.owner}</div> : null}
                     {c.beforeText ? (
                       <div className="mt-1.5">
                         <div className="num flex items-center gap-2 text-[12.5px] text-muted">

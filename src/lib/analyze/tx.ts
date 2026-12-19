@@ -120,41 +120,63 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
     return { from: node(m.from).id, to: node(m.to).id, symbol: symbolOf(m), amountText: amountText(m), usd, usdText: usd == null ? "" : fmtUsd(usd), kind: m.kind };
   });
 
-  // Net change for the focus address, per asset.
-  const net = new Map<string, { m: Movement; delta: bigint; nftOut: number; nftIn: number }>();
-  for (const m of movements) {
-    const key = m.kind === "nft" ? `nft:${m.token}` : m.token;
-    const entry = net.get(key) ?? { m, delta: 0n, nftOut: 0, nftIn: 0 };
-    if (m.from.toLowerCase() === focus) {
-      if (m.kind === "nft") entry.nftOut++;
-      else entry.delta -= m.amount;
+  // Net change per asset for one address. WETH and ETH stay separate lines.
+  const netChanges = (who: string, owner?: string): Change[] => {
+    const net = new Map<string, { m: Movement; delta: bigint; nftOut: number; nftIn: number }>();
+    for (const m of movements) {
+      const key = m.kind === "nft" ? `nft:${m.token}` : m.token;
+      const entry = net.get(key) ?? { m, delta: 0n, nftOut: 0, nftIn: 0 };
+      if (m.from.toLowerCase() === who) {
+        if (m.kind === "nft") entry.nftOut++;
+        else entry.delta -= m.amount;
+      }
+      if (m.to.toLowerCase() === who) {
+        if (m.kind === "nft") entry.nftIn++;
+        else entry.delta += m.amount;
+      }
+      net.set(key, entry);
     }
-    if (m.to.toLowerCase() === focus) {
-      if (m.kind === "nft") entry.nftIn++;
-      else entry.delta += m.amount;
+    const out: Change[] = [];
+    for (const { m, delta, nftIn, nftOut } of net.values()) {
+      if (m.kind === "nft") {
+        const n = nftIn - nftOut;
+        if (n !== 0)
+          out.push({ symbol: symbolOf(m), name: meta.get(m.token)?.name, direction: n > 0 ? "in" : "out", amountText: `${n > 0 ? "+" : "−"}${Math.abs(n)} NFT`, usdText: "", owner });
+        continue;
+      }
+      if (delta === 0n) continue;
+      const abs = delta < 0n ? -delta : delta;
+      const usd = usdOf({ ...m, amount: abs });
+      out.push({
+        symbol: symbolOf(m),
+        name: m.kind === "native" ? info.nativeSymbol : meta.get(m.token)?.name,
+        direction: delta > 0n ? "in" : "out",
+        amountText: `${delta > 0n ? "+" : "−"}${amountText({ ...m, amount: abs })}`,
+        usdText: usd == null ? "" : fmtUsd(usd),
+        owner,
+      });
     }
-    net.set(key, entry);
+    return out;
+  };
+
+  let changes = netChanges(focus);
+  // A wallet that only pays gas to its own contract (bots, smart accounts, batchers): the contract is
+  // where the assets moved, so show its balances instead of an empty list.
+  let actor: Party | null = null;
+  if (!changes.length && !perspective && tx.to) {
+    const contract = parties.get(tx.to.toLowerCase());
+    const theirs = contract?.isContract ? netChanges(tx.to.toLowerCase(), contract.label) : [];
+    if (theirs.length) {
+      changes = theirs;
+      actor = contract!;
+    }
   }
-  // Treat WETH wrap/unwrap as the same asset as ETH so a swap reads as one line.
-  const changes: Change[] = [];
-  for (const { m, delta, nftIn, nftOut } of net.values()) {
-    if (m.kind === "nft") {
-      const n = nftIn - nftOut;
-      if (n !== 0)
-        changes.push({ symbol: symbolOf(m), name: meta.get(m.token)?.name, direction: n > 0 ? "in" : "out", amountText: `${n > 0 ? "+" : "−"}${Math.abs(n)} NFT`, usdText: "" });
-      continue;
-    }
-    if (delta === 0n) continue;
-    const abs = delta < 0n ? -delta : delta;
-    const usd = usdOf({ ...m, amount: abs });
-    changes.push({
-      symbol: symbolOf(m),
-      name: m.kind === "native" ? info.nativeSymbol : meta.get(m.token)?.name,
-      direction: delta > 0n ? "in" : "out",
-      amountText: `${delta > 0n ? "+" : "−"}${amountText({ ...m, amount: abs })}`,
-      usdText: usd == null ? "" : fmtUsd(usd),
-    });
-  }
+  // Assets that ended up with someone else, e.g. swap proceeds sent to another wallet.
+  const sentOut = new Set(changes.filter((c) => c.direction === "out").map((c) => c.symbol));
+  const elsewhere = [...nodeOf.keys()]
+    .filter((a) => a !== focus && a !== zeroAddress && a !== actor?.address.toLowerCase() && parties.get(a)?.isContract === false)
+    .map((a) => ({ party: parties.get(a)!, ins: netChanges(a).filter((c) => c.direction === "in" && !sentOut.has(c.symbol)) }))
+    .filter((x) => x.ins.length);
 
   const fee = receipt.gasUsed * (receipt.effectiveGasPrice ?? 0n);
   const feeUsd = prices.native == null ? null : toNumber(fee, 18) * prices.native;
@@ -168,7 +190,13 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   const outs = changes.filter((x) => x.direction === "out");
   const ins = changes.filter((x) => x.direction === "in");
   const level = flags.some((f) => f.severity === "critical") ? "danger" : flags.some((f) => f.severity === "warn") ? "caution" : "safe";
-  const headline = headlineFor(status, outs, ins, approvals, method, to);
+  const headline = headlineFor(status, outs, ins, approvals, method, to, actor, elsewhere[0]);
+  if (actor)
+    flags.push({
+      severity: "info",
+      title: "The wallet acted through its own contract",
+      detail: `${from.label} only paid the fee. The assets moved in and out of ${actor.label}, so the balances shown are that contract's.`,
+    });
 
   return {
     kind: "tx",
@@ -305,10 +333,21 @@ async function lookupSelector(selector: string): Promise<string> {
   }
 }
 
-function headlineFor(status: string, outs: Change[], ins: Change[], approvals: ApprovalEvent[], method: string, to: Party | null): string {
+function headlineFor(
+  status: string,
+  outs: Change[],
+  ins: Change[],
+  approvals: ApprovalEvent[],
+  method: string,
+  to: Party | null,
+  actor: Party | null,
+  elsewhere?: { party: Party; ins: Change[] },
+): string {
   if (status !== "success") return `Reverted: ${method} failed and nothing moved except the fee`;
   const list = (cs: Change[]) => cs.map((c) => c.amountText.replace(/^[+−]/, "")).join(" + ");
+  if (actor && outs.length && ins.length) return `Its contract ${actor.label} swapped ${list(outs)} for ${list(ins)}`;
   if (outs.length && ins.length) return `Swapped ${list(outs)} for ${list(ins)}`;
+  if (outs.length && elsewhere) return `Swapped ${list(outs)} for ${list(elsewhere.ins)}, paid to ${elsewhere.party.label}`;
   if (outs.length) return `Sent ${list(outs)}${to ? ` via ${to.label}` : ""}`;
   if (ins.length) return `Received ${list(ins)}`;
   if (approvals.length) return `Granted ${approvals.length} approval${approvals.length === 1 ? "" : "s"}`;
