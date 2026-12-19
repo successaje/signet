@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Browser, Bg, C, Callout, Camera, clamp, Count, ease, Glitch, Label, Laptop, Logo, MONO, SCREEN_H, SCREEN_W, SceneFade, Seal, type Seg, segsFrames, Source, Typed, useRamp, useSpring, VT } from "./ui";
 
 /** Cuts of each recorded clip, in seconds into the clip. The waits while the model writes are cut out. */
@@ -7,7 +7,7 @@ export const CLIP: Record<string, Seg[]> = {
   hero: [{ from: 0.4, to: 7.4 }],
   drainer: [
     { from: 1.0, to: 4.0 },
-    { from: 16.6, to: 27.0, rate: 1.3 },
+    { from: 17.6, to: 27.0 },
   ],
   approvals: [
     { from: 0.3, to: 3.0 },
@@ -19,10 +19,10 @@ export const CLIP: Record<string, Seg[]> = {
 
 /** Scene lengths in frames (30fps). The voiceover script is timed to these. */
 export const SCENES = {
-  hook: 165,
+  hook: 150,
   money: 150,
-  thieves: 225,
-  popup: 180,
+  thieves: 270,
+  popup: 210,
   reveal: 135,
   hero: segsFrames(CLIP.hero),
   drainer: segsFrames(CLIP.drainer),
@@ -34,6 +34,22 @@ export const SCENES = {
 } as const;
 
 export const TOTAL = Object.values(SCENES).reduce((a, b) => a + b, 0);
+
+/** Each scene's voiceover line: where it sits in public/vo.mp3 (seconds) and how far into the scene it starts. */
+const VO: Record<keyof typeof SCENES, { from: number; to: number; lead: number }> = {
+  hook: { from: 0.0, to: 3.48, lead: 0.2 },
+  money: { from: 3.83, to: 8.21, lead: 0.2 },
+  thieves: { from: 8.6, to: 16.55, lead: 0.3 },
+  popup: { from: 17.04, to: 23.21, lead: 0.3 },
+  reveal: { from: 23.77, to: 26.0, lead: 0.6 },
+  hero: { from: 26.46, to: 32.99, lead: 0.3 },
+  drainer: { from: 33.43, to: 45.13, lead: 0.3 },
+  approvals: { from: 45.51, to: 52.43, lead: 0.4 },
+  tx: { from: 52.99, to: 56.06, lead: 1.2 },
+  lang: { from: 56.55, to: 60.49, lead: 0.5 },
+  honest: { from: 60.99, to: 68.01, lead: 0.4 },
+  cta: { from: 68.52, to: 75.39, lead: 0.4 },
+};
 
 /* ───────────── 1. hook: how many people own crypto ───────────── */
 
@@ -99,27 +115,28 @@ function Money() {
 
 function Thieves() {
   const f = useCurrentFrame();
-  const first = interpolate(f, [0, 100, 112], [1, 1, 0], clamp);
-  const second = useSpring(112, 10, 200);
-  const shake = f > 112 && f < 124 ? Math.sin(f * 3) * 10 : 0;
-  const flash = interpolate(f, [112, 116, 130], [0, 0.7, 0], clamp);
+  const SLAM = 166;
+  const first = interpolate(f, [0, SLAM - 10, SLAM], [1, 1, 0], clamp);
+  const second = useSpring(SLAM, 10, 200);
+  const shake = f > SLAM && f < SLAM + 12 ? Math.sin(f * 3) * 10 : 0;
+  const flash = interpolate(f, [SLAM, SLAM + 4, SLAM + 18], [0, 0.7, 0], clamp);
   return (
     <Bg from="#3a0010" to="#090002" glow="rgba(255,59,92,.4)">
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: first }}>
         <Label color="#ff8da0">so do the thieves</Label>
-        <Glitch at={18} len={14}>
+        <Glitch at={52} len={14}>
           <div style={{ fontFamily: VT, fontSize: 230, lineHeight: 1, color: C.red, textShadow: `0 0 70px ${C.red}aa`, marginTop: 14 }}>
-            $<Count to={494000000} start={10} dur={50} />
+            $<Count to={494000000} start={40} dur={60} />
           </div>
         </Glitch>
         <div style={{ fontFamily: VT, fontSize: 66, color: "#ffe3e8", textTransform: "uppercase" }}>
-          drained from <Count to={332000} start={10} dur={50} /> people in 2024
+          drained from <Count to={332000} start={40} dur={60} /> people in 2024
         </div>
         <Source style={{ marginTop: 30 }} color="rgba(255,220,226,.6)">
           Scam Sniffer, Wallet Drainer Report
         </Source>
       </AbsoluteFill>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: f >= 112 ? 1 : 0, transform: `translateX(${shake}px)` }}>
+      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: f >= SLAM ? 1 : 0, transform: `translateX(${shake}px)` }}>
         <div style={{ transform: `scale(${1.6 - second * 0.6})`, opacity: second, textAlign: "center" }}>
           <div style={{ fontFamily: VT, fontSize: 280, lineHeight: 0.9, color: "#fff", textShadow: `0 0 80px ${C.red}` }}>$6.5M</div>
           <div style={{ fontFamily: VT, fontSize: 92, color: C.red, textTransform: "uppercase", textShadow: `0 0 40px ${C.red}99` }}>taken with one signature</div>
@@ -149,9 +166,9 @@ const HEX = [
 function Popup() {
   const f = useCurrentFrame();
   const pop = useSpring(4, 14, 150);
-  const cx = interpolate(f, [30, 95], [1500, 1078], { ...clamp, easing: ease });
-  const cy = interpolate(f, [30, 95], [1000, 838], { ...clamp, easing: ease });
-  const q = useRamp(100, 120);
+  const cx = interpolate(f, [110, 168], [1500, 1078], { ...clamp, easing: ease });
+  const cy = interpolate(f, [110, 168], [1000, 838], { ...clamp, easing: ease });
+  const q = useRamp(170, 188);
   return (
     <Bg from="#1a1d22" to="#08090b" grid={false} glow="rgba(160,170,190,.18)">
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
@@ -177,14 +194,14 @@ function Popup() {
           </div>
           <div style={{ display: "flex", gap: 14, padding: "18px 26px 26px" }}>
             <div style={{ flex: 1, height: 58, borderRadius: 99, border: "2px solid #2b59ff", color: "#2b59ff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700 }}>Cancel</div>
-            <div style={{ flex: 1, height: 58, borderRadius: 99, background: "#2b59ff", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, boxShadow: f > 95 ? "0 0 0 6px rgba(43,89,255,.25)" : "none" }}>Sign</div>
+            <div style={{ flex: 1, height: 58, borderRadius: 99, background: "#2b59ff", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, boxShadow: f > 168 ? "0 0 0 6px rgba(43,89,255,.25)" : "none" }}>Sign</div>
           </div>
         </div>
         {/* cursor */}
         <svg width="44" height="44" viewBox="0 0 24 24" style={{ position: "absolute", left: cx, top: cy, filter: "drop-shadow(0 3px 6px rgba(0,0,0,.6))" }}>
           <path d="M4 2l16 9.5-7.2 1.6L9.6 20z" fill="#fff" stroke="#000" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>
-        <div style={{ position: "absolute", bottom: 70, fontFamily: MONO, fontSize: 30, color: "#c9ced8", opacity: useRamp(128, 146) }}>
+        <div style={{ position: "absolute", bottom: 70, fontFamily: MONO, fontSize: 30, color: "#c9ced8", opacity: useRamp(62, 80) }}>
           Every wallet shows you this. Almost nobody can read it.
         </div>
       </AbsoluteFill>
@@ -277,21 +294,21 @@ function Drainer() {
         { f: 40, ...WIDE },
         { f: 72, ...at(560, 380, 1.25) },
         { f: 112, ...at(720, 500, 1.6) },
-        { f: 182, ...at(720, 500, 1.6) },
-        { f: 226, ...at(880, 200, 1.75) },
-        { f: 268, ...at(880, 210, 1.75) },
-        { f: 302, ...at(720, 400, 1.3) },
-        { f: 330, ...WIDE },
+        { f: 216, ...at(720, 500, 1.6) },
+        { f: 262, ...at(880, 200, 1.75) },
+        { f: 292, ...at(880, 210, 1.75) },
+        { f: 322, ...at(720, 620, 1.5) },
+        { f: 371, ...at(720, 600, 1.3) },
       ]}
     >
-      <Callout at={45} out={100} x={120} y={90}>
+      <Callout at={12} out={58} x={120} y={90}>
         <span style={{ color: C.green }}>&gt;</span> &ldquo;a site says I have an airdrop to claim&rdquo;
       </Callout>
-      <Callout at={116} out={186} x={1800} y={90} align="right" color={C.red}>
-        verdict <span style={{ color: C.red }}>computed by code</span>, not guessed
-      </Callout>
-      <Callout at={228} out={300} x={120} y={940} color={C.red}>
+      <Callout at={62} out={150} x={120} y={940} color={C.red}>
         <span style={{ color: C.red }}>!!</span> a plain wallet gets unlimited USDC + WETH
+      </Callout>
+      <Callout at={164} out={244} x={1800} y={90} align="right" color={C.red}>
+        verdict <span style={{ color: C.red }}>computed by code</span>, not guessed
       </Callout>
     </AppScene>
   );
@@ -509,6 +526,9 @@ export function SignetVideo() {
             <SceneFade dur={SCENES[k]} inLen={i === 0 ? 1 : 10} outLen={i === ORDER.length - 1 ? 20 : 8}>
               <Scene />
             </SceneFade>
+            <Sequence from={Math.round(VO[k].lead * 30)} layout="none">
+              <Audio src={staticFile("vo.mp3")} trimBefore={Math.round(VO[k].from * 30)} trimAfter={Math.round(VO[k].to * 30) + 4} />
+            </Sequence>
           </Sequence>
         );
       })}
