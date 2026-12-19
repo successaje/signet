@@ -15,9 +15,21 @@ Paste a wallet, a transaction or a signature request. Get back a working screen,
 
 ---
 
-## Why
+## Why this matters
 
-A wallet drain usually starts with one signature that looked harmless. The tools that explain them are either raw decoders (accurate, unreadable) or chatbots (readable, and sometimes confidently wrong about the numbers).
+**About 741 million people owned crypto in 2025**, up from 659 million a year earlier ([Crypto.com](https://crypto.com/us/company-news/global-cryptocurrency-ownership-reaches-741-million-in-2025)). That's about one person in eleven on Earth. Real money moves onchain too: stablecoin payments reached about **$390 billion** in 2025, most of it businesses paying each other ([McKinsey](https://www.mckinsey.com/featured-insights/week-in-charts/stablecoins-find-their-niche)).
+
+Every one of those people eventually sees the same thing: a wallet popup full of hex, asking them to sign.
+
+That popup is where people get robbed. Wallet-drainer phishing took **$494 million from about 332,000 people in 2024**, and another **$84 million from 106,106 people in 2025** ([Scam Sniffer](https://drops.scamsniffer.io/scam-sniffer-2025-crypto-phishing-losses-fall-83-to-84-million/)). In the worst single case of 2025, **one Permit signature drained $6.5 million**. Across all theft, Chainalysis counted **158,000 compromises of personal wallets in 2025**, hitting at least 80,000 people ([The Block](https://www.theblock.co/post/382477/crypto-hack-2025-chainalysis)).
+
+Drainer victims don't hand over a password. They click "Sign" on something they can't read. The wallet showed them the raw request and trusted them to decode it.
+
+If this is how the next billion people will hold and spend money, then reading a signature can't be an expert skill. **Everyone should be able to see what they're agreeing to before they agree.** That's what Signet is for.
+
+## How it stays honest
+
+A wallet drain usually starts with one signature that looked harmless. The tools that explain them are either raw decoders (accurate, unreadable) or chatbots (readable, and sometimes confidently wrong about the numbers). A safety tool that makes up a number is worse than none.
 
 Signet splits the job:
 
@@ -29,12 +41,12 @@ Signet splits the job:
 
 | What have I approved? | What happened in this tx? | What am I about to sign? |
 | --- | --- | --- |
-| <img src="docs/screens/approvals-light.jpg" alt="Approvals table with revoke buttons" /> | <img src="docs/screens/tx-flow.jpg" alt="Token flow diagram" /> | <img src="docs/screens/sign.jpg" alt="Permission slip with a Do Not Sign stamp" /> |
+| <img src="docs/screens/approvals.jpg" alt="Approvals table with revoke buttons" /> | <img src="docs/screens/tx-flow.jpg" alt="Token flow diagram" /> | <img src="docs/screens/sign.jpg" alt="Permission slip with a Do Not Sign stamp" /> |
 | Every live approval with value at risk, a risk score, the reasons, and a **real Revoke button** per row. | Every token movement decoded from the logs and drawn as a **flow diagram**, plus balance changes and the receipt. | What a signature really grants, as a **permission slip**: who, what, until when, and the worst case if you sign. |
 
 Each answer ends with follow-up questions. Asking one keeps the same facts and builds a new screen for that question.
 
-## The model's whole job, in about 100 tokens
+## The model's whole job, in about 200 tokens
 
 <img src="docs/screens/openui-lang.jpg" alt="The OpenUI Lang the model wrote" width="880" />
 
