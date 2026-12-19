@@ -77,7 +77,7 @@ export const KeyStats = defineComponent({
     if (!stats.length) return null;
     return (
       <Enter>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={`grid grid-cols-2 gap-3 ${stats.length >= 5 ? "md:grid-cols-5" : stats.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
           {stats.slice(0, 5).map((s, i) => (
             <motion.div key={s.label} className="card px-4 py-3.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
               <div className="text-[12px] text-muted">{s.label}</div>

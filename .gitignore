@@ -50,3 +50,6 @@ yarn-error.log*
 next-env.d.ts
 
 .claude/
+
+!.env.example
+tsconfig.tsbuildinfo
