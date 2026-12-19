@@ -136,9 +136,9 @@ function Pipeline({ turn }: { turn: Turn }) {
             <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-brass" />
           )}
           <span className="text-ink">{done ? "Facts computed by code" : (turn.stages.at(-1)?.text ?? "Reading the chain")}</span>
-          {done ? <span className="num text-faint">{turn.stages.length} steps · {(elapsed / 1000).toFixed(1)}s</span> : null}
+          {done ? <span className="num hidden text-faint sm:inline">{turn.stages.length} steps · {(elapsed / 1000).toFixed(1)}s</span> : null}
         </span>
-        {done ? <span className="text-[12px] text-faint">{open ? "Hide" : "Show steps"}</span> : null}
+        {done ? <span className="shrink-0 text-[12px] text-faint">{open ? "Hide" : "Steps"}</span> : null}
       </button>
       <AnimatePresence initial={false}>
         {shown.length ? (

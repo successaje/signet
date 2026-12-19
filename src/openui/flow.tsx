@@ -4,8 +4,8 @@ import type { FlowEdge, FlowNode } from "@/lib/facts";
 
 const NODE_W = 168;
 const NODE_H = 52;
-const COL_GAP = 150;
-const ROW_GAP = 26;
+const COL_GAP = 190;
+const ROW_GAP = 40;
 const PAD = 24;
 
 const ROLE: Record<FlowNode["role"], { ring: string; fill: string; tag: string }> = {
@@ -23,12 +23,38 @@ const ROLE: Record<FlowNode["role"], { ring: string; fill: string; tag: string }
 export function FlowDiagram({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const layout = useMemo(() => place(nodes, edges), [nodes, edges]);
+  const labels = useMemo(() => {
+    const out = edges.map((e, i) => {
+      const a = layout.pos.get(e.from);
+      const b = layout.pos.get(e.to);
+      if (!a || !b) return null;
+      const twin = edges.slice(0, i).filter((x) => (x.from === e.from && x.to === e.to) || (x.from === e.to && x.to === e.from)).length;
+      const c = curve(a, b, twin);
+      const w = Math.min(170, ((e.amountText?.length ?? 0) + (e.usdText?.length ?? 0)) * 6.3 + 34);
+      return { ...c, lx: c.mx, ly: c.my, w };
+    });
+    // Nudge pills apart so no two overlap; earlier edges keep their place.
+    for (let pass = 0; pass < 4; pass++)
+      for (let i = 0; i < out.length; i++)
+        for (let j = 0; j < i; j++) {
+          const p = out[i];
+          const q = out[j];
+          if (!p || !q) continue;
+          const dx = Math.abs(p.lx - q.lx);
+          const dy = p.ly - q.ly;
+          if (dx < (p.w + q.w) / 2 + 4 && Math.abs(dy) < 30) p.ly = q.ly + (dy >= 0 ? 30 : -30);
+        }
+    return out;
+  }, [edges, layout]);
   if (!nodes.length) return null;
-  const { pos, width, height } = layout;
+  const { pos, width } = layout;
+  const lowest = Math.max(layout.height, ...labels.map((l) => (l ? l.ly + 26 : 0)));
+  const highest = Math.min(0, ...labels.map((l) => (l ? l.ly - 26 : 0)));
+  const height = lowest - highest;
 
   return (
     <div className="relative overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="mx-auto block w-full" style={{ minWidth: Math.min(width, 520), maxHeight: 520 }} role="img" aria-label="Token flow diagram">
+      <svg viewBox={`0 ${highest} ${width} ${height}`} className="mx-auto block w-full" style={{ minWidth: Math.min(width, 520), maxHeight: 520 }} role="img" aria-label="Token flow diagram">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--ink-2)" />
@@ -36,11 +62,9 @@ export function FlowDiagram({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEd
         </defs>
 
         {edges.map((e, i) => {
-          const a = pos.get(e.from);
-          const b = pos.get(e.to);
-          if (!a || !b) return null;
-          const twin = edges.slice(0, i).filter((x) => (x.from === e.from && x.to === e.to) || (x.from === e.to && x.to === e.from)).length;
-          const { d, mx, my } = curve(a, b, twin);
+          const l = labels[i];
+          if (!l) return null;
+          const { d, lx: mx, ly: my } = l;
           const color = e.kind === "native" ? "var(--brass)" : e.kind === "nft" ? "var(--caution)" : "var(--ink-2)";
           const dim = hover !== null && hover !== i;
           return (

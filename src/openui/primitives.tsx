@@ -80,11 +80,16 @@ export function TokenAvatar({ address, symbol, size = 34 }: { address: string; s
   );
 }
 
-export function PartyBadge({ party }: { party: Party }) {
+/** `spender`: the party is being given access, so a plain wallet is the drainer pattern and shows red. */
+export function PartyBadge({ party, spender }: { party: Party; spender?: boolean }) {
   if (party.isContract === false)
-    return (
+    return spender ? (
       <Chip color="var(--danger)" soft="var(--danger-soft)">
         Plain wallet
+      </Chip>
+    ) : (
+      <Chip color="var(--muted)" soft="var(--surface-2)">
+        Wallet
       </Chip>
     );
   if (party.known)

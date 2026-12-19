@@ -45,7 +45,7 @@ function App() {
       const startedAt = Date.now();
       const turn: Turn = { id, question: payload.question ?? "", label: "Reading", stages: [], case: payload.case ?? null, program: "", status: "analyzing", startedAt };
       setTurns((ts) => (reset ? [turn] : [...ts, turn]));
-      requestAnimationFrame(() => document.getElementById(`turn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      setTimeout(() => document.getElementById(`turn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
       try {
         const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, chain }) });
         if (!res.body) throw new Error("No response from Signet.");
@@ -66,7 +66,7 @@ function App() {
             update(id, (t) => {
               switch (e.t) {
                 case "subject":
-                  return { ...t, label: e.label === "Same case" ? t.label || "Follow-up" : e.label, question: e.question || t.question };
+                  return { ...t, label: e.label === "Same case" ? "Follow-up" : e.label, question: e.question || t.question };
                 case "stage":
                   return { ...t, stages: [...t.stages, { text: e.text, at }] };
                 case "case":
@@ -160,7 +160,7 @@ function App() {
           ) : (
             <motion.div key="thread" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-4xl pt-8">
               <div className="mb-10 flex items-center justify-between gap-3">
-                <button type="button" onClick={home} className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2 transition hover:text-ink">
+                <button type="button" onClick={home} className="focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2 transition hover:text-ink">
                   <span aria-hidden>←</span> New check
                 </button>
                 <span className="truncate font-mono text-[12px] text-faint">{input.length > 70 ? `${input.slice(0, 70).replace(/\s+/g, " ")}…` : input}</span>

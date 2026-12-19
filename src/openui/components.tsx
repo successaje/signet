@@ -42,11 +42,11 @@ export const Verdict = defineComponent({
       <Enter>
         <div className="card relative overflow-hidden p-6 sm:p-7" style={{ borderColor: `color-mix(in srgb, ${lv.color} 30%, var(--line))` }}>
           <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-60 blur-3xl" style={{ background: lv.soft }} />
-          <div className="relative flex items-start gap-5">
+          <div className="relative flex items-start gap-4 sm:gap-5">
             <div className="relative shrink-0">
               {s.level === "danger" ? <span className="absolute inset-0 animate-pulse-ring rounded-full" style={{ background: lv.color }} /> : null}
               <motion.div initial={{ scale: 1.6, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>
-                <Seal size={64} color={lv.color} glyph={lv.glyph} />
+                <Seal size={56} color={lv.color} glyph={lv.glyph} />
               </motion.div>
             </div>
             <div className="min-w-0 flex-1">
@@ -105,10 +105,13 @@ export const ApprovalTable = defineComponent({
 
 function ApprovalTableView(props: { rows?: unknown; show?: "all" | "risky" | "critical"; title?: string }) {
     const rows = (props.rows as ApprovalRow[] | undefined) ?? [];
-    const [show, setShow] = useState<"all" | "risky" | "critical">(props.show ?? "all");
+    const counts = { all: rows.length, risky: rows.filter((r) => r.risk === "critical" || r.risk === "high").length, critical: rows.filter((r) => r.risk === "critical").length };
+    const [picked, setShow] = useState<"all" | "risky" | "critical" | null>(null);
+    // The model's starting filter, unless it would hide every row.
+    const wanted = props.show ?? "all";
+    const show = picked ?? (counts[wanted] === 0 ? "all" : wanted);
     const [open, setOpen] = useState<string | null>(null);
     const visible = rows.filter((r) => show === "all" || r.risk === "critical" || (show === "risky" && r.risk === "high"));
-    const counts = { all: rows.length, risky: rows.filter((r) => r.risk === "critical" || r.risk === "high").length, critical: rows.filter((r) => r.risk === "critical").length };
     return (
       <Enter>
         <div className="card overflow-hidden">
@@ -123,9 +126,9 @@ function ApprovalTableView(props: { rows?: unknown; show?: "all" | "risky" | "cr
                   key={k}
                   type="button"
                   onClick={() => setShow(k)}
-                  className={`focus-ring relative rounded-full px-3 py-1 capitalize transition ${show === k ? "text-ink" : "text-muted hover:text-ink"}`}
+                  className={`focus-ring relative rounded-full px-3 py-1 capitalize transition ${show === k ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
                 >
-                  {show === k ? <motion.span layoutId={`tab-${rows.length}`} className="absolute inset-0 rounded-full bg-surface shadow-card" /> : null}
+                  {show === k ? <motion.span layoutId={`tab-${rows.length}`} className="absolute inset-0 rounded-full bg-surface shadow-card ring-1 ring-line-strong" /> : null}
                   <span className="relative">
                     {k} <span className="num text-faint">{counts[k]}</span>
                   </span>
@@ -159,7 +162,7 @@ function ApprovalLine({ row, open, onToggle }: { row: ApprovalRow; open: boolean
   const state = revoking[key];
   return (
     <div className={`transition ${row.risk === "critical" ? "bg-[color-mix(in_srgb,var(--danger)_4%,transparent)]" : ""}`}>
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-4 sm:grid-cols-[auto_1.2fr_1fr_auto_auto]">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-4 sm:grid-cols-[auto_minmax(0,1.5fr)_minmax(0,1fr)_7.5rem_7.5rem]">
         <TokenAvatar address={row.token.address} symbol={row.token.symbol} />
         <button type="button" onClick={onToggle} className="focus-ring min-w-0 text-left">
           <div className="flex items-center gap-2">
@@ -168,7 +171,7 @@ function ApprovalLine({ row, open, onToggle }: { row: ApprovalRow; open: boolean
             <span className="truncate text-[14px] text-ink-2">{row.spender.label}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <PartyBadge party={row.spender} />
+            <PartyBadge party={row.spender} spender />
             {row.kind === "permit2" ? <Chip color="var(--muted)" soft="var(--surface-2)">Permit2</Chip> : null}
             {row.kind === "nft" ? <Chip color="var(--caution)" soft="var(--caution-soft)">NFT collection</Chip> : null}
             <span className="text-[11.5px] text-faint">{open ? "Hide details" : "Why?"}</span>
@@ -383,7 +386,7 @@ export const PermissionSlip = defineComponent({
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13.5px]">
                   <dt className="text-muted">To</dt>
                   <dd className="flex flex-wrap items-center gap-2 text-ink">
-                    {p.spender.label} <PartyBadge party={p.spender} />
+                    {p.spender.label} <PartyBadge party={p.spender} spender />
                   </dd>
                   <dt className="text-muted">Until</dt>
                   <dd className="text-ink" style={{ color: p.expiresText === "never" ? "var(--caution)" : undefined }}>{p.expiresText}</dd>

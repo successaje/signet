@@ -1,4 +1,6 @@
-import { encodeFunctionData, type Address } from "viem";
+import { encodeFunctionData, getAddress, type Address } from "viem";
+
+const a = (x: string) => getAddress(x.toLowerCase());
 import type { AnyCase, ApprovalsCase, SignCase, TxCase } from "../facts";
 import { erc20Abi, nftAbi } from "../known";
 
@@ -8,18 +10,18 @@ import { erc20Abi, nftAbi } from "../known";
  * Each carries a recorded program, replayed when no OpenUI key is configured.
  */
 
-const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
-const WETH = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
-const USDT = "0xdAC17F958D2ee523a2206206994597C13D831ec7";
-const DAI = "0x6B175474E89094C44Da98b954EedeAC495271d0F";
-const LUMEN = "0x3B5a7f6D3a11c1A0e2f0b3fA6c3C9d1E8b6a4F21";
-const DRAINER = "0x7C3e8a5D1f2B4c6E9a0d3F5b7C9e1A2b4D6f9a41";
-const UNKNOWN = "0x5F1a9c3E7b2D4f6A8c0E1b3D5f7A9c2E4b6D8f10";
-const OPERATOR = "0x2D9e4B6a8C0f1E3b5D7a9C1e3F5b7D9a1C3e5F72";
-const PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
-const UNIV3 = "0xE592427A0AEce92De3Edee1F18E0157C05861564";
-const ONEINCH = "0x111111125421cA6dc452d289314280a0f8842A65";
-const OWNER = "0x4B2f9d8E1a3C5e7F9b0D2a4C6e8F0b1D3a5C7e90";
+const USDC = a("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48");
+const WETH = a("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2");
+const USDT = a("0xdAC17F958D2ee523a2206206994597C13D831ec7");
+const DAI = a("0x6B175474E89094C44Da98b954EedeAC495271d0F");
+const LUMEN = a("0x3B5a7f6D3a11c1A0e2f0b3fA6c3C9d1E8b6a4F21");
+const DRAINER = a("0x7C3e8a5D1f2B4c6E9a0d3F5b7C9e1A2b4D6f9a41");
+const UNKNOWN = a("0x5F1a9c3E7b2D4f6A8c0E1b3D5f7A9c2E4b6D8f10");
+const OPERATOR = a("0x2D9e4B6a8C0f1E3b5D7a9C1e3F5b7D9a1C3e5F72");
+const PERMIT2 = a("0x000000000022D473030F116dDEE9F6B43aC78BA3");
+const UNIV3 = a("0xE592427A0AEce92De3Edee1F18E0157C05861564");
+const ONEINCH = a("0x111111125421cA6dc452d289314280a0f8842A65");
+const OWNER = a("0x4B2f9d8E1a3C5e7F9b0D2a4C6e8F0b1D3a5C7e90");
 
 const revoke20 = (token: string, spender: string, symbol: string, label: string) => ({
   chainId: 1,
@@ -162,8 +164,8 @@ const approvals: ApprovalsCase = {
   ],
 };
 
-const ROUTER = "0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af";
-const POOL = "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640";
+const ROUTER = a("0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af");
+const POOL = a("0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640");
 
 const swap: TxCase = {
   kind: "tx",
@@ -218,7 +220,7 @@ const swap: TxCase = {
   ],
 };
 
-const DRAINER_EOA = "0x8bE1a3C5e7F9b1D3a5C7e9F1b3D5a7C9e1F3c0d7";
+const DRAINER_EOA = a("0x8bE1a3C5e7F9b1D3a5C7e9F1b3D5a7C9e1F3c0d7");
 
 const drainer: SignCase = {
   kind: "sign",
