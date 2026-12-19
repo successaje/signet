@@ -1,16 +1,17 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { useAccount, useConnect, useSendTransaction, useSwitchChain } from "wagmi";
 import type { ChainKey } from "@/lib/chains";
 import { SAMPLES } from "@/lib/demo/samples";
 import type { AnyCase, Unsigned } from "@/lib/facts";
 import { Answer, type Turn } from "./answer";
-import { Footer, Header, ToastHost, useToast } from "./chrome";
+import { Backdrop, CommandPalette, Footer, Header, PALETTE_ICONS, ToastHost, useToast, type PaletteAction } from "./chrome";
 import { Composer, FollowUpBar } from "./composer";
-import { Hero, HowItWorks, Samples } from "./landing";
+import { Catches, Cta, Faq, HexRain, Hero, HowItWorks, Samples, Stakes, Ticker } from "./landing";
 
 type Event =
   | { t: "subject"; kind: string; label: string; question: string }
@@ -130,38 +131,83 @@ function App() {
   );
 
   const host = useMemo(() => ({ ask, revoke, revoking }), [ask, revoke, revoking]);
-  const home = () => {
+  const home = useCallback(() => {
     setTurns([]);
     setInput("");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, []);
+  const focusComposer = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus(), 450);
+  }, []);
+  const pickSample = useCallback(
+    (sid: string) => {
+      const s = SAMPLES.find((x) => x.id === sid)!;
+      setInput(s.input);
+      run({ sample: sid, question: s.question }, true);
+    },
+    [run],
+  );
+
+  /* ⌘K: quick actions */
+  const [palette, setPalette] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+  const actions = useMemo<PaletteAction[]>(
+    () => [
+      { id: "new", group: "Check", label: "New check", hint: "paste anything", icon: PALETTE_ICONS.plus, run: () => (turns.length ? home() : focusComposer()) },
+      ...SAMPLES.map((s) => ({ id: `s-${s.id}`, group: "Samples", label: s.title, hint: s.label, icon: s.kind === "tx" ? PALETTE_ICONS.flow : s.kind === "sign" ? PALETTE_ICONS.sign : PALETTE_ICONS.shield, run: () => pickSample(s.id) })),
+      { id: "vitalik", group: "Samples", label: "Scan a live wallet", hint: "vitalik.eth", icon: PALETTE_ICONS.wallet, run: () => { setInput("vitalik.eth"); run({ input: "vitalik.eth" }, true); } },
+      { id: "theme", group: "Settings", label: resolvedTheme === "dark" ? "Switch to printout (light)" : "Switch to terminal (dark)", icon: PALETTE_ICONS.shield, run: () => setTheme(resolvedTheme === "dark" ? "light" : "dark") },
+      { id: "gh", group: "Links", label: "Source on GitHub", hint: "successaje/signet", icon: PALETTE_ICONS.out, run: () => window.open("https://github.com/successaje/signet", "_blank", "noopener") },
+    ],
+    [turns.length, home, focusComposer, pickSample, run, resolvedTheme, setTheme],
+  );
 
   return (
     <div className="min-h-dvh">
-      <Header onHome={home} />
+      <Backdrop />
+      <Header onHome={home} onPalette={() => setPalette(true)} landing={turns.length === 0} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} actions={actions} />
       <main className="px-5" ref={top}>
         <AnimatePresence mode="wait" initial={false}>
           {turns.length === 0 ? (
             <motion.div key="landing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
-              <Hero />
-              <div className="mx-auto mt-10 max-w-3xl">
-                <Composer value={input} onChange={setInput} chain={chain} onChain={setChain} busy={busy} autoFocus onSubmit={(i, q) => run({ input: i, question: q || undefined }, true)} />
+              <div className="relative -mx-5 px-5">
+                <HexRain />
+                <Hero
+                  onTry={(v) => {
+                    setInput(v);
+                    const s = SAMPLES.find((x) => x.input === v);
+                    if (s) run({ sample: s.id, question: s.question }, true);
+                    else run({ input: v }, true);
+                  }}
+                >
+                  <Composer value={input} onChange={setInput} chain={chain} onChain={setChain} busy={busy} autoFocus onSubmit={(i, q) => run({ input: i, question: q || undefined }, true)} />
+                </Hero>
               </div>
-              <Samples
-                busy={busy}
-                onPick={(sid) => {
-                  const s = SAMPLES.find((x) => x.id === sid)!;
-                  setInput(s.input);
-                  run({ sample: sid, question: s.question }, true);
-                }}
-              />
+              <Ticker />
+              <Stakes />
+              <Samples busy={busy} onPick={pickSample} />
               <HowItWorks />
+              <Catches />
+              <Faq />
+              <Cta onStart={focusComposer} />
             </motion.div>
           ) : (
             <motion.div key="thread" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto max-w-4xl pt-8">
               <div className="mb-10 flex items-center justify-between gap-3">
-                <button type="button" onClick={home} className="focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2 transition hover:text-ink">
-                  <span aria-hidden>←</span> New check
+                <button type="button" onClick={home} className="focus-ring inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2 transition hover:text-ink">
+                  <span aria-hidden>←</span> ./new_check
                 </button>
                 <span className="truncate font-mono text-[12px] text-faint">{input.length > 70 ? `${input.slice(0, 70).replace(/\s+/g, " ")}…` : input}</span>
               </div>
