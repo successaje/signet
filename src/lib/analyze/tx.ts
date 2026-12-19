@@ -1,5 +1,5 @@
 import { decodeEventLog, getAddress, zeroAddress, type Hex, type Log } from "viem";
-import { CHAINS, type ChainKey } from "../chains";
+import { CHAINS, traceUrl, type ChainKey } from "../chains";
 import type { Change, Flag, FlowEdge, FlowNode, Party, TxCase } from "../facts";
 import { fmtDate, fmtNumber, fmtToken, fmtUsd, isUnlimited, shortAddr, toNumber } from "../format";
 import { eventsAbi, KNOWN_SELECTORS } from "../known";
@@ -57,6 +57,10 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   const approvals: ApprovalEvent[] = [];
   if (tx.value > 0n && tx.to) movements.push({ kind: "native", token: "native", from: tx.from, to: tx.to, amount: tx.value });
   for (const log of receipt.logs) decodeLog(log, movements, approvals);
+  // ETH sent by contracts (a router paying out a swap, a refund) leaves no log: read it from the call trace.
+  stage("Tracing internal ETH transfers");
+  const internal = await internalTransfers(chain, hash, receipts);
+  movements.push(...internal);
 
   const focus = (perspective ?? tx.from).toLowerCase();
   const tokens = [...new Set([...movements.filter((m) => m.kind !== "native").map((m) => m.token), ...approvals.map((a) => a.token)])];
@@ -241,6 +245,50 @@ function decodeLog(log: Log, movements: Movement[], approvals: ApprovalEvent[]) 
     }
   } catch {
     // An event Signet doesn't model.
+  }
+}
+
+interface CallFrame {
+  from: string;
+  to?: string;
+  value?: string;
+  type?: string;
+  error?: string;
+  calls?: CallFrame[];
+}
+
+/** Native transfers made inside the transaction, from a callTracer trace. Empty if the trace isn't available. */
+async function internalTransfers(chain: ChainKey, hash: string, receipts: Receipt[]): Promise<Movement[]> {
+  const started = Date.now();
+  const receipt: Receipt = { source: "rpc", provider: "rpc", endpoint: "debug_traceTransaction (callTracer)", ok: false, costUsd: 0, ms: 0 };
+  receipts.push(receipt);
+  try {
+    const res = await fetch(traceUrl(chain), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "debug_traceTransaction", params: [hash, { tracer: "callTracer" }] }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    const json = (await res.json()) as { result?: CallFrame };
+    if (!json.result) return [];
+    receipt.ok = true;
+    const out: Movement[] = [];
+    // The top frame's value is tx.value, already counted. Reverted frames moved nothing.
+    const walk = (f: CallFrame) => {
+      for (const c of f.calls ?? []) {
+        if (c.error) continue;
+        const v = c.value ? BigInt(c.value) : 0n;
+        if (v > 0n && c.to && (c.type === "CALL" || c.type === "CALLCODE" || c.type === undefined))
+          out.push({ kind: "native", token: "native", from: c.from, to: c.to, amount: v });
+        walk(c);
+      }
+    };
+    walk(json.result);
+    return out;
+  } catch {
+    return [];
+  } finally {
+    receipt.ms = Date.now() - started;
   }
 }
 
