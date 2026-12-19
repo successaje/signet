@@ -1,0 +1,519 @@
+{
+  "root": "Stack",
+  "components": {
+    "Stack": {
+      "signature": "Stack(children: any[])",
+      "description": "Vertical layout. The root of every answer."
+    },
+    "Columns": {
+      "signature": "Columns(children: any[])",
+      "description": "Two components side by side on wide screens (stacks on phones). Use for pairs like PartyCard + PartyCard."
+    },
+    "Verdict": {
+      "signature": "Verdict(summary: any, title?: string, note?: string)",
+      "description": "The answer in one card: a seal coloured by risk level plus a headline. Pass c.summary. `title` optionally rephrases the headline to answer the user's exact question (no numbers in it)."
+    },
+    "KeyStats": {
+      "signature": "KeyStats(stats: any)",
+      "description": "A row of headline numbers computed by code. Pass c.summary.stats."
+    },
+    "ApprovalTable": {
+      "signature": "ApprovalTable(rows: any, show?: \"all\" | \"risky\" | \"critical\", title?: string)",
+      "description": "Live token approvals with risk, value exposed, and a real Revoke button per row (the user signs in their own wallet). Pass c.rows. `show` picks the starting filter: all, risky (critical+high) or critical."
+    },
+    "TokenFlow": {
+      "signature": "TokenFlow(flow: any, title?: string)",
+      "description": "A diagram of where every token and coin went in a transaction, decoded from its logs. Pass c.flow."
+    },
+    "TxFacts": {
+      "signature": "TxFacts(tx: any)",
+      "description": "The transaction's receipt: status, method, time, fee, sender, recipient and explorer link. Pass c (the whole case)."
+    },
+    "BalanceChanges": {
+      "signature": "BalanceChanges(changes: any, title?: string)",
+      "description": "Balance before and after, per asset, with a bar for how much of the balance moves. Pass c.changes. For signatures this is the worst case if the permission is used."
+    },
+    "PermissionSlip": {
+      "signature": "PermissionSlip(permissions: any, summary: any)",
+      "description": "What a signature request really grants, laid out as a permission slip: who can take what, how much, until when, worst case. Pass c.permissions and c.summary."
+    },
+    "RequestFields": {
+      "signature": "RequestFields(fields: any, title?: string)",
+      "description": "Every field in the request, decoded, so nothing is hidden. Pass c.fields. Collapsed by default."
+    },
+    "Flags": {
+      "signature": "Flags(flags: any, title?: string)",
+      "description": "Warnings code found, most severe first. Pass c.flags."
+    },
+    "PartyCard": {
+      "signature": "PartyCard(party: any, role: string)",
+      "description": "Who an address is: label, contract or plain wallet, recognised or not. Pass a Party such as c.owner, c.from, c.to, c.signer or c.permissions[0].spender."
+    },
+    "Callout": {
+      "signature": "Callout(tone: \"good\" | \"warn\" | \"bad\" | \"neutral\", title: string, body?: string)",
+      "description": "Your own short explanation, in plain words. tone: good, warn, bad or neutral. Never put numbers, amounts, addresses or dates here: they come from bound components."
+    },
+    "NextSteps": {
+      "signature": "NextSteps(title: string, steps: string[])",
+      "description": "What the user should do now, as 2 to 4 short imperative steps in plain words (no numbers)."
+    },
+    "FollowUps": {
+      "signature": "FollowUps(questions: string[])",
+      "description": "2 or 3 short follow-up questions the user is likely to ask next. Clicking one asks it."
+    },
+    "Receipts": {
+      "signature": "Receipts(receipts: any)",
+      "description": "Where every fact came from: each Monid tool run and RPC read, with cost and time. Pass c.receipts. Use when the user asks how Signet knows."
+    }
+  },
+  "componentGroups": [
+    {
+      "name": "Layout",
+      "components": [
+        "Stack",
+        "Columns"
+      ]
+    },
+    {
+      "name": "Answer",
+      "components": [
+        "Verdict",
+        "KeyStats",
+        "Flags",
+        "Callout",
+        "NextSteps",
+        "FollowUps"
+      ]
+    },
+    {
+      "name": "Approvals (c.kind = approvals)",
+      "components": [
+        "ApprovalTable"
+      ]
+    },
+    {
+      "name": "Transactions (c.kind = tx)",
+      "components": [
+        "TokenFlow",
+        "TxFacts",
+        "BalanceChanges"
+      ]
+    },
+    {
+      "name": "Signatures (c.kind = sign)",
+      "components": [
+        "PermissionSlip",
+        "BalanceChanges",
+        "RequestFields"
+      ]
+    },
+    {
+      "name": "Provenance",
+      "components": [
+        "PartyCard",
+        "Receipts"
+      ]
+    }
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Stack": {
+        "$ref": "#/$defs/Stack"
+      },
+      "Columns": {
+        "$ref": "#/$defs/Columns"
+      },
+      "Verdict": {
+        "$ref": "#/$defs/Verdict"
+      },
+      "KeyStats": {
+        "$ref": "#/$defs/KeyStats"
+      },
+      "ApprovalTable": {
+        "$ref": "#/$defs/ApprovalTable"
+      },
+      "TokenFlow": {
+        "$ref": "#/$defs/TokenFlow"
+      },
+      "TxFacts": {
+        "$ref": "#/$defs/TxFacts"
+      },
+      "BalanceChanges": {
+        "$ref": "#/$defs/BalanceChanges"
+      },
+      "PermissionSlip": {
+        "$ref": "#/$defs/PermissionSlip"
+      },
+      "RequestFields": {
+        "$ref": "#/$defs/RequestFields"
+      },
+      "Flags": {
+        "$ref": "#/$defs/Flags"
+      },
+      "PartyCard": {
+        "$ref": "#/$defs/PartyCard"
+      },
+      "Callout": {
+        "$ref": "#/$defs/Callout"
+      },
+      "NextSteps": {
+        "$ref": "#/$defs/NextSteps"
+      },
+      "FollowUps": {
+        "$ref": "#/$defs/FollowUps"
+      },
+      "Receipts": {
+        "$ref": "#/$defs/Receipts"
+      }
+    },
+    "required": [
+      "Stack",
+      "Columns",
+      "Verdict",
+      "KeyStats",
+      "ApprovalTable",
+      "TokenFlow",
+      "TxFacts",
+      "BalanceChanges",
+      "PermissionSlip",
+      "RequestFields",
+      "Flags",
+      "PartyCard",
+      "Callout",
+      "NextSteps",
+      "FollowUps",
+      "Receipts"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Stack": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Vertical layout. The root of every answer."
+      },
+      "Columns": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Two components side by side on wide screens (stacks on phones). Use for pairs like PartyCard + PartyCard."
+      },
+      "Verdict": {
+        "type": "object",
+        "properties": {
+          "summary": {},
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
+        ],
+        "additionalProperties": false,
+        "description": "The answer in one card: a seal coloured by risk level plus a headline. Pass c.summary. `title` optionally rephrases the headline to answer the user's exact question (no numbers in it)."
+      },
+      "KeyStats": {
+        "type": "object",
+        "properties": {
+          "stats": {}
+        },
+        "required": [
+          "stats"
+        ],
+        "additionalProperties": false,
+        "description": "A row of headline numbers computed by code. Pass c.summary.stats."
+      },
+      "ApprovalTable": {
+        "type": "object",
+        "properties": {
+          "rows": {},
+          "show": {
+            "type": "string",
+            "enum": [
+              "all",
+              "risky",
+              "critical"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "additionalProperties": false,
+        "description": "Live token approvals with risk, value exposed, and a real Revoke button per row (the user signs in their own wallet). Pass c.rows. `show` picks the starting filter: all, risky (critical+high) or critical."
+      },
+      "TokenFlow": {
+        "type": "object",
+        "properties": {
+          "flow": {},
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow"
+        ],
+        "additionalProperties": false,
+        "description": "A diagram of where every token and coin went in a transaction, decoded from its logs. Pass c.flow."
+      },
+      "TxFacts": {
+        "type": "object",
+        "properties": {
+          "tx": {}
+        },
+        "required": [
+          "tx"
+        ],
+        "additionalProperties": false,
+        "description": "The transaction's receipt: status, method, time, fee, sender, recipient and explorer link. Pass c (the whole case)."
+      },
+      "BalanceChanges": {
+        "type": "object",
+        "properties": {
+          "changes": {},
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "additionalProperties": false,
+        "description": "Balance before and after, per asset, with a bar for how much of the balance moves. Pass c.changes. For signatures this is the worst case if the permission is used."
+      },
+      "PermissionSlip": {
+        "type": "object",
+        "properties": {
+          "permissions": {},
+          "summary": {}
+        },
+        "required": [
+          "permissions",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "description": "What a signature request really grants, laid out as a permission slip: who can take what, how much, until when, worst case. Pass c.permissions and c.summary."
+      },
+      "RequestFields": {
+        "type": "object",
+        "properties": {
+          "fields": {},
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false,
+        "description": "Every field in the request, decoded, so nothing is hidden. Pass c.fields. Collapsed by default."
+      },
+      "Flags": {
+        "type": "object",
+        "properties": {
+          "flags": {},
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "flags"
+        ],
+        "additionalProperties": false,
+        "description": "Warnings code found, most severe first. Pass c.flags."
+      },
+      "PartyCard": {
+        "type": "object",
+        "properties": {
+          "party": {},
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "party",
+          "role"
+        ],
+        "additionalProperties": false,
+        "description": "Who an address is: label, contract or plain wallet, recognised or not. Pass a Party such as c.owner, c.from, c.to, c.signer or c.permissions[0].spender."
+      },
+      "Callout": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "warn",
+              "bad",
+              "neutral"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "title"
+        ],
+        "additionalProperties": false,
+        "description": "Your own short explanation, in plain words. tone: good, warn, bad or neutral. Never put numbers, amounts, addresses or dates here: they come from bound components."
+      },
+      "NextSteps": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "steps"
+        ],
+        "additionalProperties": false,
+        "description": "What the user should do now, as 2 to 4 short imperative steps in plain words (no numbers)."
+      },
+      "FollowUps": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ],
+        "additionalProperties": false,
+        "description": "2 or 3 short follow-up questions the user is likely to ask next. Clicking one asks it."
+      },
+      "Receipts": {
+        "type": "object",
+        "properties": {
+          "receipts": {}
+        },
+        "required": [
+          "receipts"
+        ],
+        "additionalProperties": false,
+        "description": "Where every fact came from: each Monid tool run and RPC read, with cost and time. Pass c.receipts. Use when the user asks how Signet knows."
+      }
+    }
+  },
+  "promptOptions": {
+    "preamble": "You are Signet's layout engine. Signet helps people understand wallets, transactions and signature requests before they lose money.\nSignet's code has already read the chain and computed every fact. You receive a CASE digest and the user's question. Your job is to choose and arrange components so the screen answers that exact question.\nAll data reaches components through one query: c = Query(\"signet_case\", {id: \"<case id>\"}, {}). Bind data props to paths on c (c.summary, c.rows, c.flow, c.changes, c.permissions, c.flags, c.fields, c.receipts, c.owner, c.from, c.to, c.signer).",
+    "additionalRules": [
+      "Never write a number, amount, price, address, date or token symbol yourself. Those come only from bound components. Prose components (Callout, NextSteps, Verdict title/note) use plain words like 'the unknown spender' or 'your largest approval'.",
+      "Start with Verdict(c.summary) unless the user asks about one specific detail. Then pick only the components that answer the question. Three to six components is typical.",
+      "Approvals: Verdict, KeyStats, ApprovalTable, then Flags if any, then NextSteps. If the user asks what's dangerous, use ApprovalTable(c.rows, \"risky\").",
+      "Transactions: Verdict, TokenFlow, BalanceChanges, TxFacts, Flags. Signatures: Verdict, PermissionSlip, BalanceChanges, Flags, RequestFields.",
+      "When the case level is danger, include NextSteps that tell the user what to do (revoke, don't sign, move funds) in plain words.",
+      "When the user asks how Signet knows, or where data came from, include Receipts(c.receipts).",
+      "Always end the Stack with FollowUps of two or three short questions that fit this case.",
+      "Output only OpenUI Lang. No prose, no markdown, no code fences."
+    ],
+    "tools": [
+      {
+        "name": "signet_case",
+        "description": "The facts Signet's code computed for the pasted wallet, transaction or signature request.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "approvals",
+                "tx",
+                "sign"
+              ]
+            },
+            "summary": {
+              "type": "object",
+              "description": "level, headline, detail, stats[]"
+            },
+            "rows": {
+              "type": "array",
+              "description": "approvals only"
+            },
+            "flow": {
+              "type": "object",
+              "description": "tx only: nodes[], edges[]"
+            },
+            "changes": {
+              "type": "array",
+              "description": "tx and sign"
+            },
+            "permissions": {
+              "type": "array",
+              "description": "sign only"
+            },
+            "fields": {
+              "type": "array",
+              "description": "sign only"
+            },
+            "flags": {
+              "type": "array"
+            },
+            "receipts": {
+              "type": "array"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      }
+    ],
+    "toolExamples": [
+      "root = Stack([verdict, stats, table, flags, steps, more])\nc = Query(\"signet_case\", {id: \"k3x9a1\"}, {})\nverdict = Verdict(c.summary)\nstats = KeyStats(c.summary.stats)\ntable = ApprovalTable(c.rows, \"risky\")\nflags = Flags(c.flags)\nsteps = NextSteps(\"Do this now\", [\"Revoke the approvals marked critical first\", \"Then trim unlimited approvals you no longer use\"])\nmore = FollowUps([\"Which approval is the most dangerous?\", \"Is Permit2 safe?\"])",
+      "root = Stack([verdict, slip, worst, flags, raw, more])\nc = Query(\"signet_case\", {id: \"p7q2m0\"}, {})\nverdict = Verdict(c.summary, \"This signature would let a stranger empty your wallet\")\nslip = PermissionSlip(c.permissions, c.summary)\nworst = BalanceChanges(c.changes, \"Worst case if you sign\")\nflags = Flags(c.flags)\nraw = RequestFields(c.fields)\nmore = FollowUps([\"What is Permit2?\", \"I already signed it. What now?\"])"
+    ]
+  }
+}

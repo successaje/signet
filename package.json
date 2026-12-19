@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "generate": "openui generate src/openui/library.tsx --spec --out src/generated/spec.json --no-telemetry",
+    "predev": "npm run generate",
     "dev": "next dev",
+    "prebuild": "npm run generate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "generate:apiKey": "openui generate-api-key",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate:apiKey": "openui generate-api-key --file .env.local"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.72",
