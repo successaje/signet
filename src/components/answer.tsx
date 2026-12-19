@@ -123,6 +123,7 @@ export function Answer({ turn, host, onAsk }: { turn: Turn; host: Omit<SignetHos
 
 function Pipeline({ turn }: { turn: Turn }) {
   const [open, setOpen] = useState(false);
+  const failed = turn.status === "error" && !turn.case;
   const done = turn.status !== "analyzing";
   const shown = done && !open ? [] : turn.stages;
   const elapsed = turn.stages.length ? turn.stages[turn.stages.length - 1].at - turn.startedAt : 0;
@@ -130,15 +131,17 @@ function Pipeline({ turn }: { turn: Turn }) {
     <div className="card px-5 py-3.5">
       <button type="button" onClick={() => setOpen(!open)} className="focus-ring flex w-full items-center justify-between gap-3 text-left" disabled={!done}>
         <span className="flex items-center gap-3 text-[13.5px]">
-          {done ? (
+          {failed ? (
+            <span className="grid size-5 place-items-center rounded-full bg-danger-soft text-[11px] text-danger">✕</span>
+          ) : done ? (
             <span className="grid size-5 place-items-center rounded-full bg-safe-soft text-[11px] text-safe">✓</span>
           ) : (
             <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-brass" />
           )}
-          <span className="text-ink">{done ? "Facts computed by code" : (turn.stages.at(-1)?.text ?? "Reading the chain")}</span>
-          {done ? <span className="num hidden text-faint sm:inline">{turn.stages.length} steps · {(elapsed / 1000).toFixed(1)}s</span> : null}
+          <span className="text-ink">{failed ? (turn.stages.length ? `Stopped at: ${turn.stages.at(-1)!.text}` : "Stopped before reading the chain") : done ? "Facts computed by code" : (turn.stages.at(-1)?.text ?? "Reading the chain")}</span>
+          {done && !failed ? <span className="num hidden text-faint sm:inline">{turn.stages.length} steps · {(elapsed / 1000).toFixed(1)}s</span> : null}
         </span>
-        {done ? <span className="shrink-0 text-[12px] text-faint">{open ? "Hide" : "Steps"}</span> : null}
+        {done && turn.stages.length ? <span className="shrink-0 text-[12px] text-faint">{open ? "Hide" : "Steps"}</span> : null}
       </button>
       <AnimatePresence initial={false}>
         {shown.length ? (
