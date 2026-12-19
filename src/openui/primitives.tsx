@@ -3,10 +3,10 @@ import { useState, type ReactNode } from "react";
 import type { Level, Party, Risk, Tone } from "@/lib/facts";
 import { guardText, useSignet } from "./context";
 
-export const LEVEL: Record<Level, { label: string; color: string; soft: string; glyph: string }> = {
-  safe: { label: "Looks safe", color: "var(--safe)", soft: "var(--safe-soft)", glyph: "✓" },
-  caution: { label: "Be careful", color: "var(--caution)", soft: "var(--caution-soft)", glyph: "!" },
-  danger: { label: "Danger", color: "var(--danger)", soft: "var(--danger-soft)", glyph: "✕" },
+export const LEVEL: Record<Level, { label: string; banner: string; color: string; soft: string; glyph: string }> = {
+  safe: { label: "Looks safe", banner: "■ status: clear", color: "var(--safe)", soft: "var(--safe-soft)", glyph: "✓" },
+  caution: { label: "Be careful", banner: "▲ caution: review before you continue", color: "var(--caution)", soft: "var(--caution-soft)", glyph: "!" },
+  danger: { label: "Danger", banner: "!! threat detected", color: "var(--danger)", soft: "var(--danger-soft)", glyph: "✕" },
 };
 
 export const RISK: Record<Risk, { label: string; color: string; soft: string }> = {
@@ -40,7 +40,7 @@ export function Enter({ children, className, delay = 0 }: { children: ReactNode;
 export function Chip({ color, soft, children, className }: { color: string; soft: string; children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[11.5px] font-medium tracking-wide ${className ?? ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-[3px] text-[11.5px] font-medium tracking-wide ${className ?? ""}`}
       style={{ color, background: soft, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 22%, transparent)` }}
     >
       {children}
@@ -52,7 +52,7 @@ export function RiskChip({ risk }: { risk: Risk }) {
   const r = RISK[risk];
   return (
     <Chip color={r.color} soft={r.soft}>
-      <span className="size-1.5 rounded-full" style={{ background: r.color }} />
+      <span className="size-1.5 rounded-sm" style={{ background: r.color }} />
       {r.label}
     </Chip>
   );
@@ -65,7 +65,7 @@ export function TokenAvatar({ address, symbol, size = 34 }: { address: string; s
   const b = (a + 40 + (h % 80)) % 360;
   return (
     <span
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white"
+      className="inline-grid shrink-0 place-items-center rounded-sm font-semibold text-white"
       style={{
         width: size,
         height: size,

@@ -40,26 +40,29 @@ export const Verdict = defineComponent({
     const lv = LEVEL[s.level];
     return (
       <Enter>
-        <div className="card relative overflow-hidden p-6 sm:p-7" style={{ borderColor: `color-mix(in srgb, ${lv.color} 30%, var(--line))` }}>
-          <div className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-60 blur-3xl" style={{ background: lv.soft }} />
-          <div className="relative flex items-start gap-4 sm:gap-5">
+        <div className="card relative overflow-hidden" style={{ borderColor: `color-mix(in srgb, ${lv.color} 35%, var(--line))`, ["--tick" as string]: lv.color }}>
+          <div className="flex items-center justify-between gap-3 border-b border-dashed px-6 py-2.5 text-[10.5px] uppercase tracking-[0.18em]" style={{ borderColor: `color-mix(in srgb, ${lv.color} 35%, transparent)`, color: lv.color, background: lv.soft }}>
+            <span>{lv.banner}</span>
+            <span className="opacity-70">verdict · computed by code</span>
+          </div>
+          <div className="pointer-events-none absolute -right-24 top-0 size-72 opacity-60 blur-3xl" style={{ background: lv.soft }} />
+          <div className="relative flex items-start gap-4 p-6 sm:gap-6 sm:p-7">
             <div className="relative shrink-0">
-              {s.level === "danger" ? <span className="absolute inset-0 animate-pulse-ring rounded-full" style={{ background: lv.color }} /> : null}
+              {s.level === "danger" ? <span className="absolute inset-1 animate-pulse-ring rounded-sm" style={{ background: lv.color }} /> : null}
               <motion.div initial={{ scale: 1.6, rotate: -18, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>
-                <Seal size={56} color={lv.color} glyph={lv.glyph} />
+                <Seal size={64} color={lv.color} glyph={lv.glyph} />
               </motion.div>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.16em]" style={{ color: lv.color }}>
-                {lv.label}
-              </div>
-              <h2 className="font-display text-[30px] leading-[1.08] tracking-[-0.01em] text-ink sm:text-[36px]">{s.headline}</h2>
+              <h2 className="font-display text-[38px] leading-[0.95] text-ink sm:text-[50px]" style={{ textShadow: `0 0 22px color-mix(in srgb, ${lv.color} 45%, transparent)` }}>
+                {s.headline}
+              </h2>
               {props.title ? (
-                <p className="mt-2 text-[15px] font-medium text-ink-2">
-                  <Guarded text={props.title} />
+                <p className="mt-3 text-[14px] font-medium" style={{ color: lv.color }}>
+                  &gt; <Guarded text={props.title} />
                 </p>
               ) : null}
-              <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-muted">{props.note ? <Guarded text={props.note} /> : s.detail}</p>
+              <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-muted">{props.note ? <Guarded text={props.note} /> : s.detail}</p>
             </div>
           </div>
         </div>
@@ -80,8 +83,8 @@ export const KeyStats = defineComponent({
         <div className={`grid grid-cols-2 gap-3 ${stats.length >= 5 ? "md:grid-cols-5" : stats.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
           {stats.slice(0, 5).map((s, i) => (
             <motion.div key={s.label} className="card px-4 py-3.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
-              <div className="text-[12px] text-muted">{s.label}</div>
-              <div className="num mt-1 text-[22px] font-semibold tracking-tight" style={{ color: TONE[s.tone ?? "neutral"] }}>
+              <div className="text-[10.5px] uppercase tracking-[0.14em] text-muted">{s.label}</div>
+              <div className="num mt-1.5 font-display text-[40px] leading-none" style={{ color: TONE[s.tone ?? "neutral"], textShadow: `0 0 16px color-mix(in srgb, ${TONE[s.tone ?? "neutral"]} 35%, transparent)` }}>
                 {s.value}
               </div>
               {s.hint ? <div className="num mt-0.5 text-[11.5px] text-faint">{s.hint}</div> : null}
@@ -120,15 +123,15 @@ function ApprovalTableView(props: { rows?: unknown; show?: "all" | "risky" | "cr
               <div className="text-[15px] font-semibold text-ink">{props.title ? <Guarded text={props.title} /> : "Who can move your tokens"}</div>
               <div className="text-[12.5px] text-muted">Read live from the chain. Revoking costs one transaction.</div>
             </div>
-            <div className="flex rounded-full border border-line bg-surface-2 p-0.5 text-[12.5px]">
+            <div className="flex rounded-sm border border-line bg-surface-2 p-0.5 text-[12.5px]">
               {(["all", "risky", "critical"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => setShow(k)}
-                  className={`focus-ring relative rounded-full px-3 py-1 capitalize transition ${show === k ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
+                  className={`focus-ring relative rounded-sm px-3 py-1 capitalize transition ${show === k ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
                 >
-                  {show === k ? <motion.span layoutId={`tab-${rows.length}`} className="absolute inset-0 rounded-full bg-surface shadow-card ring-1 ring-line-strong" /> : null}
+                  {show === k ? <motion.span layoutId={`tab-${rows.length}`} className="absolute inset-0 rounded-sm bg-surface shadow-card ring-1 ring-line-strong" /> : null}
                   <span className="relative">
                     {k} <span className="num text-faint">{counts[k]}</span>
                   </span>
@@ -197,7 +200,7 @@ function ApprovalLine({ row, open, onToggle }: { row: ApprovalRow; open: boolean
             type="button"
             disabled={state === "pending" || state === "done"}
             onClick={() => revoke(row.revoke)}
-            className={`focus-ring rounded-full px-4 py-2 text-[13px] font-semibold transition disabled:cursor-default ${
+            className={`focus-ring rounded-sm px-4 py-2 text-[13px] font-semibold transition disabled:cursor-default ${
               state === "done"
                 ? "bg-safe-soft text-safe"
                 : row.risk === "critical" || row.risk === "high"
@@ -327,9 +330,9 @@ export const BalanceChanges = defineComponent({
                           <span className="text-faint">→</span>
                           <span style={{ color: c.direction === "out" && (c.share ?? 0) > 0.5 ? "var(--danger)" : "var(--ink-2)" }}>{c.afterText}</span>
                         </div>
-                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-surface-3">
                           <motion.div
-                            className="h-full rounded-full"
+                            className="h-full rounded-sm"
                             style={{ background: c.direction === "out" ? "var(--danger)" : "var(--safe)" }}
                             initial={{ width: 0 }}
                             animate={{ width: `${Math.max(2, Math.round((c.share ?? 0) * 100))}%` }}
@@ -465,7 +468,7 @@ export const Flags = defineComponent({
         <div className="space-y-2.5">
           {[...flags].sort((a, b) => order[a.severity] - order[b.severity]).map((f, i) => (
             <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }} className="flex gap-3.5 rounded-2xl p-4" style={{ background: soft[f.severity], boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color[f.severity]} 20%, transparent)` }}>
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: color[f.severity] }}>
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm text-[12px] font-bold text-white" style={{ background: color[f.severity] }}>
                 {f.severity === "info" ? "i" : "!"}
               </span>
               <div>
@@ -544,7 +547,7 @@ export const NextSteps = defineComponent({
         <ol className="space-y-3">
           {(props.steps ?? []).map((s, i) => (
             <motion.li key={i} className="flex gap-3.5" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line-strong font-display text-[14px] italic text-brass">{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-sm border border-line-strong font-display text-[14px] italic text-brass">{i + 1}</span>
               <span className="pt-0.5 text-[14px] leading-relaxed text-ink-2">
                 <Guarded text={s} />
               </span>
@@ -575,7 +578,7 @@ function FollowUpsView(props: { questions?: string[] }) {
               type="button"
               disabled={streaming}
               onClick={() => trigger(q)}
-              className="focus-ring group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[13.5px] text-ink-2 shadow-card transition hover:border-line-strong hover:text-ink disabled:opacity-50"
+              className="focus-ring group inline-flex items-center gap-2 rounded-sm border border-line bg-surface px-4 py-2 text-[13.5px] text-ink-2 shadow-card transition hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
               {q}
               <span className="text-faint transition group-hover:translate-x-0.5 group-hover:text-brass">→</span>
@@ -603,7 +606,7 @@ export function ReceiptList({ receipts }: { receipts: Receipt[] }) {
         {receipts.map((r, i) => (
           <li key={i} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: r.ok ? "var(--safe)" : "var(--faint)" }} />
+              <span className="size-1.5 shrink-0 rounded-sm" style={{ background: r.ok ? "var(--safe)" : "var(--faint)" }} />
               <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-muted">{r.source}</span>
               <span className="truncate font-mono text-[12px] text-ink-2">
                 {r.provider === "rpc" ? "" : `${r.provider} `}

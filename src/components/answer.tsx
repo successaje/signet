@@ -37,22 +37,25 @@ export function Answer({ turn, host, onAsk }: { turn: Turn; host: Omit<SignetHos
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-            <span className="rounded-full bg-surface-2 px-2.5 py-0.5 font-medium text-ink-2">{turn.label}</span>
+            <span className="rounded-sm bg-surface-2 px-2.5 py-0.5 font-medium text-ink-2">{turn.label}</span>
             {turn.case ? <span>{turn.case.chainName}</span> : null}
             {turn.case?.sample ? (
-              <span className="rounded-full px-2.5 py-0.5 font-medium" style={{ background: "var(--brass-soft)", color: "var(--brass)" }}>
+              <span className="rounded-sm px-2.5 py-0.5 font-medium" style={{ background: "var(--brass-soft)", color: "var(--brass)" }}>
                 Sample data
               </span>
             ) : null}
           </div>
-          <h2 className="font-display text-[26px] italic leading-tight text-ink sm:text-[30px]">“{turn.question}”</h2>
+          <h2 className="font-display text-[28px] uppercase leading-[1] text-ink sm:text-[36px]">
+            <span className="text-brass">&gt; </span>
+            {turn.question}
+          </h2>
         </div>
         {turn.program ? (
-          <div className="flex rounded-full border border-line bg-surface p-0.5 text-[12.5px]">
+          <div className="flex rounded-sm border border-line bg-surface p-0.5 text-[12.5px]">
             {(["screen", "source", "receipts"] as const).map((v) => (
-              <button key={v} type="button" onClick={() => setView(v)} className={`focus-ring relative rounded-full px-3 py-1.5 capitalize transition ${view === v ? "text-ink" : "text-muted hover:text-ink"}`}>
-                {view === v ? <motion.span layoutId={`view-${turn.id}`} className="absolute inset-0 rounded-full bg-surface-2" /> : null}
-                <span className="relative">{v === "source" ? "OpenUI Lang" : v}</span>
+              <button key={v} type="button" onClick={() => setView(v)} className={`focus-ring relative rounded-sm px-3 py-1.5 capitalize transition ${view === v ? "text-ink" : "text-muted hover:text-ink"}`}>
+                {view === v ? <motion.span layoutId={`view-${turn.id}`} className="absolute inset-0 rounded-sm bg-surface-2" /> : null}
+                <span className="relative uppercase tracking-[0.1em]">{v === "source" ? "openui lang" : v}</span>
               </button>
             ))}
           </div>
@@ -64,7 +67,7 @@ export function Answer({ turn, host, onAsk }: { turn: Turn; host: Omit<SignetHos
       <AnimatePresence>
         {turn.status === "error" ? (
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card mt-4 flex gap-4 p-5" style={{ borderColor: "color-mix(in srgb, var(--danger) 30%, var(--line))" }}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-danger text-[13px] font-bold text-white">!</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-danger text-[13px] font-bold text-white">!</span>
             <div>
               <div className="text-[15px] font-semibold text-ink">Signet couldn&apos;t finish this one</div>
               <p className="mt-1 text-[14px] text-ink-2">{turn.error}</p>
@@ -132,11 +135,11 @@ function Pipeline({ turn }: { turn: Turn }) {
       <button type="button" onClick={() => setOpen(!open)} className="focus-ring flex w-full items-center justify-between gap-3 text-left" disabled={!done}>
         <span className="flex items-center gap-3 text-[13.5px]">
           {failed ? (
-            <span className="grid size-5 place-items-center rounded-full bg-danger-soft text-[11px] text-danger">✕</span>
+            <span className="grid size-5 place-items-center rounded-sm bg-danger-soft text-[11px] text-danger">✕</span>
           ) : done ? (
-            <span className="grid size-5 place-items-center rounded-full bg-safe-soft text-[11px] text-safe">✓</span>
+            <span className="grid size-5 place-items-center rounded-sm bg-safe-soft text-[11px] text-safe">✓</span>
           ) : (
-            <span className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-brass" />
+            <span className="size-4 animate-spin rounded-sm border-2 border-line-strong border-t-brass" />
           )}
           <span className="text-ink">{failed ? (turn.stages.length ? `Stopped at: ${turn.stages.at(-1)!.text}` : "Stopped before reading the chain") : done ? "Facts computed by code" : (turn.stages.at(-1)?.text ?? "Reading the chain")}</span>
           {done && !failed ? <span className="num hidden text-faint sm:inline">{turn.stages.length} steps · {(elapsed / 1000).toFixed(1)}s</span> : null}
@@ -150,7 +153,7 @@ function Pipeline({ turn }: { turn: Turn }) {
               {shown.map((s, i) => (
                 <motion.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center justify-between gap-3 text-[13px]">
                   <span className="flex items-center gap-2.5 text-ink-2">
-                    <span className="size-1.5 rounded-full" style={{ background: i === shown.length - 1 && !done ? "var(--brass)" : "var(--safe)" }} />
+                    <span className="size-1.5 rounded-sm" style={{ background: i === shown.length - 1 && !done ? "var(--brass)" : "var(--safe)" }} />
                     {s.text}
                   </span>
                   <span className="num text-[11.5px] text-faint">+{((s.at - turn.startedAt) / 1000).toFixed(1)}s</span>

@@ -57,8 +57,10 @@ export function Composer({
   };
 
   return (
-    <div className="card relative p-2 shadow-pop">
-      <div className="rounded-[14px] border border-line bg-surface-2/60 transition focus-within:border-line-strong focus-within:bg-surface">
+    <div className="card glow-border relative p-2 shadow-pop" data-active={busy ? "true" : undefined}>
+      <span className="absolute -top-2 left-4 bg-bg px-2 text-[10.5px] uppercase tracking-[0.2em] text-brass">[ input ]</span>
+      <div className="relative rounded-sm border border-line bg-bg/50 transition focus-within:border-line-strong">
+        <span className="pointer-events-none absolute left-4 top-[19px] text-[15px] text-brass">&gt;</span>
         <textarea
           ref={area}
           value={value}
@@ -72,8 +74,8 @@ export function Composer({
           }}
           rows={1}
           spellCheck={false}
-          placeholder="Paste a wallet, a transaction hash, or a signature request…"
-          className="block min-h-[64px] w-full resize-none bg-transparent px-5 pt-5 pb-2 font-mono text-[14.5px] leading-relaxed text-ink outline-none placeholder:font-sans placeholder:text-faint"
+          placeholder="paste 0x… | ens | tx hash | explorer link | eip-712 json"
+          className="block min-h-[64px] w-full resize-none bg-transparent pb-2 pl-9 pr-5 pt-[18px] font-mono text-[14px] leading-relaxed text-ink caret-[var(--brass)] outline-none placeholder:text-faint"
         />
         <div className="flex min-h-9 items-center gap-2 px-4 pb-3">
           <AnimatePresence mode="popLayout">
@@ -83,15 +85,15 @@ export function Composer({
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-[12px] font-medium"
+                className="inline-flex items-center gap-2 rounded-sm px-2 py-1 text-[11px] font-medium uppercase tracking-[0.12em]"
                 style={{ background: recognised ? "var(--brass-soft)" : "var(--danger-soft)", color: recognised ? "var(--brass)" : "var(--danger)" }}
               >
-                <span className="size-1.5 rounded-full" style={{ background: "currentColor" }} />
-                {recognised ? KIND_LABEL[subject.kind] : "Not recognised"}
+                <span className="size-1.5 rounded-sm" style={{ background: "currentColor" }} />
+                {recognised ? `detected: ${KIND_LABEL[subject.kind]}` : "unrecognised input"}
                 {detail ? <span className="font-mono opacity-70">{detail}</span> : null}
               </motion.span>
             ) : (
-              <span className="text-[12px] text-faint">Address · ENS · tx hash · explorer link · EIP-712 JSON · tx request</span>
+              <span className="text-[11px] uppercase tracking-[0.12em] text-faint">◆ auto-detect · 5 chains</span>
             )}
           </AnimatePresence>
         </div>
@@ -101,8 +103,8 @@ export function Composer({
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
-          placeholder={recognised ? defaultQuestion(subject) : "Ask anything about it (optional)"}
-          className="h-11 min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[14.5px] text-ink outline-none placeholder:text-faint"
+          placeholder={recognised ? `? ${defaultQuestion(subject)}` : "? ask anything about it (optional)"}
+          className="h-11 min-w-0 flex-1 rounded-sm bg-transparent px-3 text-[13.5px] text-ink outline-none placeholder:text-faint"
         />
         <div className="flex items-center gap-2">
           <label className="relative">
@@ -110,7 +112,7 @@ export function Composer({
             <select
               value={chain}
               onChange={(e) => onChain(e.target.value as ChainKey)}
-              className="focus-ring h-11 appearance-none rounded-xl border border-line bg-surface pl-3.5 pr-9 text-[13.5px] text-ink-2 outline-none transition hover:border-line-strong"
+              className="focus-ring h-11 appearance-none rounded-sm border border-line bg-bg pl-3.5 pr-9 text-[12.5px] uppercase tracking-[0.08em] text-ink-2 outline-none transition hover:border-line-strong"
             >
               {CHAIN_KEYS.map((k) => (
                 <option key={k} value={k}>
@@ -125,15 +127,15 @@ export function Composer({
             onClick={submit}
             disabled={!value.trim() || busy}
             whileTap={{ scale: 0.97 }}
-            className="focus-ring inline-flex h-11 items-center gap-2 rounded-xl bg-brass px-5 text-[14px] font-semibold text-[#1a1408] shadow-[0_10px_30px_-12px_var(--brass)] transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
+            className="focus-ring glow-box inline-flex h-11 items-center gap-2 rounded-sm bg-brass px-5 text-[12.5px] font-bold uppercase tracking-[0.16em] text-bg transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
           >
             {busy ? (
               <>
-                <span className="size-3.5 animate-spin rounded-full border-2 border-[#1a1408]/30 border-t-[#1a1408]" /> Reading
+                <span className="size-3.5 animate-spin rounded-sm border-2 border-bg/30 border-t-bg" /> Decoding
               </>
             ) : (
               <>
-                Check it <span aria-hidden>→</span>
+                Decode <span aria-hidden>↵</span>
               </>
             )}
           </motion.button>
@@ -147,7 +149,8 @@ export function FollowUpBar({ onAsk, busy }: { onAsk: (q: string) => void; busy:
   const [q, setQ] = useState("");
   return (
     <div className="sticky bottom-4 z-30 mt-8">
-      <div className="card flex items-center gap-2 p-1.5 shadow-pop backdrop-blur-xl" style={{ background: "color-mix(in srgb, var(--surface) 88%, transparent)" }}>
+      <div className="card glow-border flex items-center gap-2 p-1.5 pl-4 shadow-pop backdrop-blur-xl" style={{ background: "color-mix(in srgb, var(--surface) 92%, transparent)" }}>
+        <span className="text-brass">&gt;</span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -157,8 +160,8 @@ export function FollowUpBar({ onAsk, busy }: { onAsk: (q: string) => void; busy:
               setQ("");
             }
           }}
-          placeholder="Ask a follow-up about this…"
-          className="h-11 min-w-0 flex-1 bg-transparent px-4 text-[14.5px] text-ink outline-none placeholder:text-faint"
+          placeholder="ask a follow-up about this…"
+          className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[13.5px] text-ink caret-[var(--brass)] outline-none placeholder:text-faint"
         />
         <button
           type="button"
@@ -167,9 +170,9 @@ export function FollowUpBar({ onAsk, busy }: { onAsk: (q: string) => void; busy:
             onAsk(q.trim());
             setQ("");
           }}
-          className="focus-ring h-10 rounded-[12px] bg-ink px-4 text-[13.5px] font-semibold text-bg transition hover:opacity-90 disabled:opacity-30"
+          className="focus-ring h-10 rounded-sm bg-brass px-4 text-[12px] font-bold uppercase tracking-[0.14em] text-bg transition hover:brightness-110 disabled:opacity-30"
         >
-          Ask
+          Ask ↵
         </button>
       </div>
     </div>

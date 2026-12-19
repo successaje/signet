@@ -3,56 +3,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Signet's palette: warm paper and ink, one brass accent (the signet ring), and three
- * status colours that only ever mean status: jade (safe), amber (caution), vermilion (danger).
+ * Signet's cipher palette. One accent, phosphor green, does double duty as "safe" because a clear
+ * readout is the terminal's resting state. Amber means caution and alarm red means danger: nothing else.
+ * Light mode is the same terminal printed out: green ink on thermal paper.
  */
 :root {
-  --bg: #f6f3ec;
-  --bg-glow: #efe7d6;
-  --surface: #fffdf9;
-  --surface-2: #f2eee6;
-  --surface-3: #e9e3d8;
-  --line: rgb(40 30 15 / 0.09);
-  --line-strong: rgb(40 30 15 / 0.16);
-  --ink: #18140e;
-  --ink-2: #4a4339;
-  --muted: #7a7266;
-  --faint: #a69e91;
-  --brass: #9b7330;
-  --brass-soft: rgb(155 115 48 / 0.12);
-  --safe: #13875f;
-  --safe-soft: rgb(19 135 95 / 0.1);
-  --caution: #b86e00;
-  --caution-soft: rgb(214 140 20 / 0.13);
-  --danger: #d23b2f;
-  --danger-soft: rgb(210 59 47 / 0.1);
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(40 30 15 / 0.06), 0 8px 24px -12px rgb(40 30 15 / 0.12);
-  --shadow-pop: 0 24px 60px -24px rgb(40 30 15 / 0.35);
+  --bg: #eef2ea;
+  --bg-glow: #e2ead9;
+  --surface: #f7faf3;
+  --surface-2: #e8eee1;
+  --surface-3: #dbe4d2;
+  --line: rgb(6 60 28 / 0.14);
+  --line-strong: rgb(6 60 28 / 0.28);
+  --ink: #04170b;
+  --ink-2: #1f4a2e;
+  --muted: #4d7a5d;
+  --faint: #86a891;
+  --brass: #08833f;
+  --brass-soft: rgb(8 131 63 / 0.1);
+  --glow: transparent;
+  --safe: #08833f;
+  --safe-soft: rgb(8 131 63 / 0.1);
+  --caution: #9a5f00;
+  --caution-soft: rgb(190 120 0 / 0.12);
+  --danger: #c8102e;
+  --danger-soft: rgb(200 16 46 / 0.08);
+  --shadow-card: 0 1px 0 rgb(6 60 28 / 0.04);
+  --shadow-pop: 0 24px 60px -24px rgb(6 40 20 / 0.35);
+  --scan: rgb(6 40 20 / 0.035);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0c0b09;
-  --bg-glow: #1a150d;
-  --surface: #141210;
-  --surface-2: #1b1815;
-  --surface-3: #24201b;
-  --line: rgb(255 240 215 / 0.08);
-  --line-strong: rgb(255 240 215 / 0.15);
-  --ink: #f4efe6;
-  --ink-2: #cfc7ba;
-  --muted: #9b9386;
-  --faint: #6b645a;
-  --brass: #d9b36a;
-  --brass-soft: rgb(217 179 106 / 0.12);
-  --safe: #3fcf98;
-  --safe-soft: rgb(63 207 152 / 0.12);
-  --caution: #f5b142;
-  --caution-soft: rgb(245 177 66 / 0.12);
-  --danger: #ff6b5e;
-  --danger-soft: rgb(255 107 94 / 0.12);
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
-  --shadow-pop: 0 30px 80px -30px rgb(0 0 0 / 0.9);
+  --bg: #020503;
+  --bg-glow: #04140a;
+  --surface: #040d07;
+  --surface-2: #07170d;
+  --surface-3: #0c2214;
+  --line: rgb(57 255 140 / 0.11);
+  --line-strong: rgb(57 255 140 / 0.24);
+  --ink: #e6ffee;
+  --ink-2: #b2f5c8;
+  --muted: #6fae86;
+  --faint: #3b7350;
+  --brass: #39ff8c;
+  --brass-soft: rgb(57 255 140 / 0.1);
+  --glow: rgb(57 255 140 / 0.45);
+  --safe: #39ff8c;
+  --safe-soft: rgb(57 255 140 / 0.1);
+  --caution: #ffc53d;
+  --caution-soft: rgb(255 197 61 / 0.1);
+  --danger: #ff3b5c;
+  --danger-soft: rgb(255 59 92 / 0.1);
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.4), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+  --shadow-pop: 0 0 60px -20px rgb(57 255 140 / 0.25), 0 30px 80px -30px rgb(0 0 0 / 0.95);
+  --scan: rgb(0 0 0 / 0.28);
   color-scheme: dark;
 }
 
@@ -75,14 +80,49 @@
   --color-caution-soft: var(--caution-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jetbrains), ui-monospace, monospace;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--font-vt323), var(--font-jetbrains), monospace;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
-  --animate-shimmer: shimmer 2.2s linear infinite;
+  --animate-shimmer: shimmer 1.6s steps(8) infinite;
   --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
   --animate-dash: dash 1.6s linear infinite;
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-drift: drift 22s ease-in-out infinite alternate;
+  --animate-scan: scan 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  --animate-spin-slow: spin 7s linear infinite;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes drift {
+  0% { transform: translate3d(-6%, -4%, 0) scale(1); }
+  100% { transform: translate3d(8%, 6%, 0) scale(1.15); }
+}
+
+@keyframes scan {
+  0% { transform: translateY(-10%); opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { transform: translateY(1100%); opacity: 0; }
+}
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rotate-angle {
+  to { --angle: 360deg; }
 }
 
 @keyframes shimmer {
@@ -112,7 +152,7 @@ body {
   background:
     radial-gradient(1200px 600px at 50% -10%, var(--bg-glow), transparent 70%),
     var(--bg);
-  font-feature-settings: "ss01", "cv11";
+  font-feature-settings: "zero", "calt";
 }
 
 ::selection {
@@ -120,26 +160,183 @@ body {
   color: var(--ink);
 }
 
-/* Paper grain: an SVG noise layer, barely there, that keeps flat colour from looking digital. */
+/* CRT scanlines over everything: a faint horizontal raster, darker in the dark theme. */
 .grain::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 60;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px);
 }
-.dark .grain::after { opacity: 0.05; }
+.dark .grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 59;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55) 100%);
+}
 
+/* A terminal panel: hairline frame plus brass corner ticks, drawn as backgrounds so pseudo-elements stay free. */
 .card {
-  background: var(--surface);
+  --tick: var(--line-strong);
+  background:
+    linear-gradient(var(--tick), var(--tick)) top left / 10px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) top left / 1px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) top right / 10px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) top right / 1px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom left / 10px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom left / 1px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom right / 10px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) bottom right / 1px 10px no-repeat,
+    color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 2px;
   box-shadow: var(--shadow-card);
+  backdrop-filter: blur(2px);
 }
+.card:hover { --tick: var(--brass); }
+
+/* Phosphor glow for display text and accents; vanishes in the printed (light) theme. */
+.glow { text-shadow: 0 0 18px var(--glow); }
+.glow-box { box-shadow: 0 0 22px -4px var(--glow); }
+
+/* Chromatic-aberration glitch: set data-text to the same string. */
+.glitch { position: relative; display: inline-block; isolation: isolate; }
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  text-shadow: none;
+}
+.glitch::before { color: var(--danger); transform: translate(-3px, 0); opacity: 0.8; animation: glitch 2.8s infinite steps(2); }
+.glitch::after { color: #33ccff; transform: translate(3px, 0); opacity: 0.7; animation: glitch 3.3s infinite steps(2) reverse; }
+html:not(.dark) .glitch::before, html:not(.dark) .glitch::after { opacity: 0.35; }
+@keyframes glitch {
+  0%, 84%, 100% { clip-path: inset(0 0 0 0); }
+  86% { clip-path: inset(10% 0 55% 0); transform: translate(6px, -1px); }
+  90% { clip-path: inset(60% 0 8% 0); transform: translate(-6px, 1px); }
+  94% { clip-path: inset(30% 0 40% 0); transform: translate(4px, 0); }
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.85em;
+  margin-left: 0.08em;
+  vertical-align: -0.08em;
+  background: var(--brass);
+  box-shadow: 0 0 14px var(--glow);
+  animation: blink 1.05s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Section labels: "[ 02 ] HOW IT WORKS" */
+.label {
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.label b { color: var(--brass); font-weight: 500; }
 
 .hairline { border-color: var(--line); }
+
+/* The page's backdrop: a dotted ledger grid that fades out, plus two slow drifting glows. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(900px 520px at 50% 0%, black 10%, transparent 75%);
+  opacity: 0.55;
+}
+.orb {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 9999px;
+  filter: blur(90px);
+  animation: var(--animate-drift);
+}
+
+/* Cards that catch a soft light under the cursor (set --mx/--my from pointer events). */
+.spot { position: relative; isolation: isolate; }
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--brass-soft), transparent 45%);
+}
+.spot:hover::before { opacity: 1; }
+
+/* A brass border that slowly travels around its box: used on the composer while focused. */
+.glow-border { position: relative; }
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--angle), transparent 0deg, var(--brass) 70deg, transparent 140deg, transparent 220deg, color-mix(in srgb, var(--brass) 60%, transparent) 290deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s;
+  animation: rotate-angle 5s linear infinite;
+  pointer-events: none;
+}
+.glow-border:focus-within::before, .glow-border[data-active="true"]::before { opacity: 1; }
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fade-x {
+  mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+}
+
+/* Outlined display text for the footer's oversized wordmark. */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--line-strong);
+  text-shadow: none;
+}
 
 .num { font-variant-numeric: tabular-nums; }
 
@@ -151,8 +348,8 @@ body {
 }
 
 .focus-ring:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
+  outline: 1px dashed var(--brass);
+  outline-offset: 3px;
 }
 
 /* Thin scrollbars that match the theme. */
@@ -165,3 +362,5 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+html, body { overflow-x: clip; }

@@ -84,7 +84,7 @@ export function FlowDiagram({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEd
               <motion.g initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6 + i * 0.12 }} style={{ transformOrigin: `${mx}px ${my}px` }}>
                 <foreignObject x={mx - 80} y={my - 17} width={160} height={34}>
                   <div className="flex h-full items-center justify-center">
-                    <span className="num inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink shadow-card">
+                    <span className="num inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink shadow-card">
                       {e.amountText}
                       {e.usdText ? <span className="text-muted">{e.usdText}</span> : null}
                     </span>
@@ -101,12 +101,12 @@ export function FlowDiagram({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEd
           const r = ROLE[n.role];
           return (
             <motion.g key={n.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.4 }}>
-              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={14} fill="var(--surface)" stroke={r.ring} strokeWidth={n.role === "focus" ? 1.5 : 1} />
-              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={14} fill={r.fill} />
+              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={2} fill="var(--surface)" stroke={r.ring} strokeWidth={n.role === "focus" ? 1.5 : 1} />
+              <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={2} fill={r.fill} />
               <text x={p.x + 14} y={p.y + 21} fontSize={13} fontWeight={560} fill="var(--ink)">
                 {truncate(n.label, 18)}
               </text>
-              <text x={p.x + 14} y={p.y + 38} fontSize={10.5} fill="var(--muted)" fontFamily="var(--font-geist-mono)">
+              <text x={p.x + 14} y={p.y + 38} fontSize={10.5} fill="var(--muted)" fontFamily="var(--font-jetbrains)">
                 {r.tag} · {n.address.slice(0, 6)}…{n.address.slice(-4)}
               </text>
             </motion.g>

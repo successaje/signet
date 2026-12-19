@@ -1,18 +1,9 @@
 import type { CSSProperties } from "react";
 
-/** A wax seal's outline: a circle with soft, irregular lobes. Deterministic, so server and client agree. */
-function sealPath(cx: number, cy: number, r: number, amp: number, lobes: number, n = 120): string {
-  let d = "";
-  for (let i = 0; i < n; i++) {
-    const t = (2 * Math.PI * i) / n;
-    const rr = r + amp * Math.sin(lobes * t) + amp * 0.35 * Math.sin(3 * t + 0.7);
-    d += `${i ? "L" : "M"}${(cx + rr * Math.cos(t)).toFixed(2)},${(cy + rr * Math.sin(t)).toFixed(2)}`;
-  }
-  return `${d}Z`;
-}
-
-const OUTER = sealPath(32, 32, 27.5, 1.6, 11);
-
+/**
+ * Signet's mark: a chamfered terminal badge with a pixel glyph, the cipher-era signet ring.
+ * `color` tints the whole badge, so the same mark doubles as the verdict indicator.
+ */
 export function Seal({
   size = 32,
   color = "var(--brass)",
@@ -26,29 +17,36 @@ export function Seal({
   className?: string;
   style?: CSSProperties;
 }) {
+  const id = `hatch-${glyph.charCodeAt(0)}-${size}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={className} style={style} aria-hidden>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      className={className}
+      style={{ filter: `drop-shadow(0 0 ${Math.max(4, size / 6)}px color-mix(in srgb, ${color} 55%, transparent))`, ...style }}
+      aria-hidden
+    >
       <defs>
-        <radialGradient id={`wax-${glyph}`} cx="38%" cy="32%" r="75%">
-          <stop offset="0%" stopColor="white" stopOpacity="0.38" />
-          <stop offset="55%" stopColor="white" stopOpacity="0" />
-          <stop offset="100%" stopColor="black" stopOpacity="0.28" />
-        </radialGradient>
+        <pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="1" fill={color} opacity="0.22" />
+        </pattern>
       </defs>
-      <path d={OUTER} fill={color} />
-      <path d={OUTER} fill={`url(#wax-${glyph})`} />
-      <circle cx="32" cy="32" r="19.5" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1.2" />
-      <circle cx="32" cy="32" r="16.5" fill="black" fillOpacity="0.08" />
+      <path d="M14 2H50L62 14V50L50 62H14L2 50V14Z" fill="none" stroke={color} strokeWidth="2.5" />
+      <path d="M17 8H47L56 17V47L47 56H17L8 47V17Z" fill={`url(#${id})`} />
+      <path d="M17 8H47L56 17V47L47 56H17L8 47V17Z" fill={color} opacity="0.1" />
+      <rect x="29" y="0" width="6" height="4" fill={color} />
+      <rect x="29" y="60" width="6" height="4" fill={color} />
+      <rect x="0" y="29" width="4" height="6" fill={color} />
+      <rect x="60" y="29" width="4" height="6" fill={color} />
       <text
         x="32"
-        y="33"
+        y="33.5"
         textAnchor="middle"
         dominantBaseline="central"
-        fontFamily="var(--font-instrument), Georgia, serif"
-        fontSize={glyph.length > 1 ? 13 : 26}
-        fontStyle="italic"
-        fill="white"
-        fillOpacity="0.92"
+        fontFamily="var(--font-vt323), monospace"
+        fontSize={glyph.length > 1 ? 22 : 40}
+        fill={color}
       >
         {glyph}
       </text>
@@ -58,9 +56,11 @@ export function Seal({
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className ?? ""}`}>
-      <Seal size={30} />
-      <span className="font-display text-[26px] leading-none tracking-tight text-ink">Signet</span>
+    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap ${className ?? ""}`}>
+      <Seal size={28} />
+      <span className="glow font-display text-[30px] leading-none tracking-[0.06em] text-ink">
+        SIGNET<span className="cursor" style={{ width: "0.45em", height: "0.12em", verticalAlign: "0" }} />
+      </span>
     </span>
   );
 }
