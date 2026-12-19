@@ -113,7 +113,7 @@ export function Hero({ children, onTry }: { children: ReactNode; onTry: (value: 
               <span className="text-faint">try:</span>
               {[
                 ["vitalik.eth", "vitalik.eth"],
-                ["a swap tx", "https://etherscan.io/tx/0xe616af297969b734a3bbff51a7ba3cf5b59eedb0d5fad753dcbe371a81e33600"],
+                ["a swap tx", "https://etherscan.io/tx/0xcc8eb94de0b631ef3bc29912e86f2528745269cc16026d89172f28e7422dd044"],
                 ["a drainer signature", SAMPLES.find((s) => s.id === "drainer")!.input],
               ].map(([label, value]) => (
                 <button

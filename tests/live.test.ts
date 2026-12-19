@@ -13,9 +13,16 @@ live("live analyzers", () => {
     expect(c.summary.headline).toBeTruthy();
   });
   it("tx", async () => {
-    const c = await analyzeTx("0xe616af297969b734a3bbff51a7ba3cf5b59eedb0d5fad753dcbe371a81e33600", "ethereum", undefined, (s) => console.log("·", s));
+    const c = await analyzeTx("0xcc8eb94de0b631ef3bc29912e86f2528745269cc16026d89172f28e7422dd044", "ethereum", undefined, (s) => console.log("·", s));
     console.log(JSON.stringify({ summary: c.summary, method: c.method, changes: c.changes, flow: c.flow, flags: c.flags }, null, 1).slice(0, 3000));
-    expect(c.summary.headline).toBeTruthy();
+    // USDC in, ETH paid back by an internal call (no log): both sides must show.
+    expect(c.summary.headline).toMatch(/^Swapped [\d,.]+ USDC for [\d.]+ ETH$/);
+    expect(c.changes.map((x) => `${x.direction}:${x.symbol}`).sort()).toEqual(["in:ETH", "out:USDC"]);
+  });
+  it("tx through the sender's own contract", async () => {
+    const c = await analyzeTx("0xe616af297969b734a3bbff51a7ba3cf5b59eedb0d5fad753dcbe371a81e33600", "ethereum");
+    expect(c.summary.headline).toMatch(/^Its contract .+ swapped .+ WETH for .+ USDC$/);
+    expect(c.changes.every((x) => x.owner)).toBe(true);
   });
   it("typed data permit2 to an EOA", async () => {
     const c = await analyzeTypedData(
