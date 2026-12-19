@@ -7,6 +7,8 @@
 <p align="center"><b>Know what you're signing.</b><br/>
 Paste a wallet, a transaction or a signature request. Get back a working screen, not a paragraph.</p>
 
+<p align="center"><a href="https://signet-peach-nine.vercel.app"><b>Try it live → signet-peach-nine.vercel.app</b></a></p>
+
 <p align="center">
   <img src="docs/screens/landing.jpg" alt="Signet landing page" width="880" />
 </p>
