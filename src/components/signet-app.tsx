@@ -132,6 +132,7 @@ function App() {
 
   const host = useMemo(() => ({ ask, revoke, revoking }), [ask, revoke, revoking]);
   const home = useCallback(() => {
+    if (/[?&](sample|input)=/.test(window.location.search)) window.history.replaceState(null, "", window.location.pathname);
     setTurns([]);
     setInput("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -148,6 +149,24 @@ function App() {
     },
     [run],
   );
+
+  // Links like /?sample=drainer or /?input=vitalik.eth start a check on load. The landing chips use
+  // them, so a click made before the page is interactive isn't lost. The URL is left as it is while the
+  // check shows: Next routes replaceState through its router, which would remount the page and drop it.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const sample = params.get("sample");
+    const given = params.get("input")?.trim();
+    if (!sample && !given) return;
+    if (sample && SAMPLES.some((x) => x.id === sample)) pickSample(sample);
+    else if (given) {
+      setInput(given);
+      run({ input: given }, true);
+    }
+  }, [pickSample, run]);
 
   /* ⌘K: quick actions */
   const [palette, setPalette] = useState(false);

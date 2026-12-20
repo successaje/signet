@@ -112,18 +112,27 @@ export function Hero({ children, onTry }: { children: ReactNode; onTry: (value: 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-[12px]">
               <span className="text-faint">try:</span>
               {[
-                ["vitalik.eth", "vitalik.eth"],
-                ["a swap tx", "https://etherscan.io/tx/0xcc8eb94de0b631ef3bc29912e86f2528745269cc16026d89172f28e7422dd044"],
-                ["a drainer signature", SAMPLES.find((s) => s.id === "drainer")!.input],
-              ].map(([label, value]) => (
-                <button
+                ["vitalik.eth", "vitalik.eth", "/?input=vitalik.eth"],
+                [
+                  "a swap tx",
+                  "https://etherscan.io/tx/0xcc8eb94de0b631ef3bc29912e86f2528745269cc16026d89172f28e7422dd044",
+                  "/?input=0xcc8eb94de0b631ef3bc29912e86f2528745269cc16026d89172f28e7422dd044",
+                ],
+                ["a drainer signature", SAMPLES.find((s) => s.id === "drainer")!.input, "/?sample=drainer"],
+              ].map(([label, value, href]) => (
+                // A real link, so a click that lands before the page is interactive still runs the check
+                // (the app reads ?input / ?sample on load). Once interactive, it runs in place.
+                <a
                   key={label}
-                  type="button"
-                  onClick={() => onTry(value)}
+                  href={href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onTry(value);
+                  }}
                   className="focus-ring rounded-sm border border-line px-2.5 py-1 text-muted transition hover:border-brass hover:text-brass"
                 >
                   ./{label.replace(/ /g, "_")}
-                </button>
+                </a>
               ))}
             </div>
           </motion.div>
@@ -503,17 +512,20 @@ export function Samples({ onPick, busy }: { onPick: (id: string) => void; busy: 
       <Heading n="01" label="samples" title={<>Three questions.<br />Three screens.</>} sub="Run a sample to see the full flow: the decoder, the model's layout, and the working screen. Sample data is labelled as sample data everywhere." />
       <div className="grid gap-4 md:grid-cols-3">
         {SAMPLES.map((s, i) => (
-          <motion.button
+          <motion.a
             key={s.id}
-            type="button"
-            disabled={busy}
-            onClick={() => onPick(s.id)}
+            href={`/?sample=${s.id}`}
+            aria-disabled={busy}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!busy) onPick(s.id);
+            }}
             onPointerMove={spotlight}
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.08, duration: 0.5 }}
-            className="card spot focus-ring group flex flex-col p-5 text-left transition disabled:opacity-60"
+            className="card spot focus-ring group flex flex-col p-5 text-left transition aria-disabled:opacity-60"
           >
             <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.16em]">
               <span className="text-brass">./{s.kind === "tx" ? "tx" : s.kind === "sign" ? "sign" : "wallet"}</span>
@@ -525,7 +537,7 @@ export function Samples({ onPick, busy }: { onPick: (id: string) => void; busy: 
             <div className="mt-5 inline-flex items-center gap-2 text-[12.5px] uppercase tracking-[0.12em] text-brass">
               run sample <ArrowRight size={14} className="transition group-hover:translate-x-1" />
             </div>
-          </motion.button>
+          </motion.a>
         ))}
       </div>
     </section>
