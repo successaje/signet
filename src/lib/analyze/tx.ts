@@ -79,6 +79,11 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   const toName = labels?.data?.to_label?.entity_name;
   if (fromName) parties.get(tx.from.toLowerCase())!.name ??= fromName;
   if (toName && tx.to) parties.get(tx.to.toLowerCase())!.name ??= toName;
+  for (const [addr, p] of parties)
+    if (WETH_LIKE.has(addr)) {
+      p.name = "WETH contract (wrap / unwrap)";
+      p.label = p.name;
+    }
 
   const usdOf = (m: Movement): number | null => {
     if (m.kind === "nft") return null;
@@ -269,11 +274,12 @@ function decodeLog(log: Log, movements: Movement[], approvals: ApprovalEvent[]) 
       }
       case "Deposit":
       case "Withdrawal":
-        // WETH wrap/unwrap: the ERC-20 side shows up as mint/burn below; ETH side is the tx value or an internal call.
+        // WETH wrap/unwrap: WETH goes to (or comes from) the WETH contract itself; the ETH side is the
+        // tx value or an internal call from the trace, so the diagram reads WETH in, ETH out.
         if (WETH_LIKE.has(token)) {
           const a = ev.args as { dst?: string; src?: string; wad: bigint };
-          if (ev.eventName === "Deposit") movements.push({ kind: "erc20", token, from: zeroAddress, to: a.dst!, amount: a.wad });
-          else movements.push({ kind: "erc20", token, from: a.src!, to: zeroAddress, amount: a.wad });
+          if (ev.eventName === "Deposit") movements.push({ kind: "erc20", token, from: token, to: a.dst!, amount: a.wad });
+          else movements.push({ kind: "erc20", token, from: a.src!, to: token, amount: a.wad });
         }
         break;
     }
