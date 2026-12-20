@@ -29,6 +29,8 @@ export interface Party {
   name?: string;
   isContract: boolean | null;
   known: boolean;
+  /** For a wallet upgraded under EIP-7702: the contract its code points to, and that contract's name if known. */
+  delegate?: { address: string; name?: string };
 }
 
 export interface Summary {

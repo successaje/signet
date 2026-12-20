@@ -52,6 +52,11 @@ export async function tokenMeta(chain: ChainKey, tokens: string[]): Promise<Map<
   return map;
 }
 
+/** EIP-7702 delegation designator: 0xef0100 followed by the delegate's 20-byte address. */
+export function delegateOf(code: string | null | undefined): string | null {
+  return code && /^0xef0100[0-9a-f]{40}$/i.test(code) ? getAddress(`0x${code.slice(8)}`) : null;
+}
+
 /** Whether each address has code, plus a human label: known protocol, Monid label, or short address. */
 export async function profileParties(
   chain: ChainKey,
@@ -72,13 +77,16 @@ export async function profileParties(
     const label = labels.get(a);
     const name = known ?? label?.entity_name ?? undefined;
     const code = codes[i];
+    const delegate = delegateOf(code);
     map.set(a, {
       address: getAddress(a),
       label: name ?? shortAddr(getAddress(a)),
       name,
       // viem returns undefined for an address with no code (a plain wallet); null means the read failed.
-      isContract: code === null ? null : Boolean(code && code !== "0x"),
+      // A 7702-delegated address is still a wallet with its own key: its code is only a pointer.
+      isContract: code === null ? null : delegate ? false : Boolean(code && code !== "0x"),
       known: Boolean(known),
+      ...(delegate ? { delegate: { address: delegate, name: knownLabel(delegate) } } : {}),
     });
     if (label?.labels?.some((l) => /scam|phish|exploit|drain|hack/i.test(l))) {
       map.get(a)!.name = `${name ?? "Flagged address"} (flagged: ${label.labels.join(", ")})`;

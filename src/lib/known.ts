@@ -9,6 +9,7 @@ export const PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3";
  * Keys are lowercased addresses; most of these are deployed at the same address on every chain.
  */
 export const KNOWN_SPENDERS: Record<string, string> = {
+  "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b": "MetaMask 7702 Delegator",
   [PERMIT2]: "Uniswap Permit2",
   "0x7a250d5630b4cf539739df2c5dacb4c659f2488d": "Uniswap V2 Router",
   "0xe592427a0aece92de3edee1f18e0157c05861564": "Uniswap V3 Router",

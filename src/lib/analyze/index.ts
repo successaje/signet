@@ -4,6 +4,7 @@ import type { Subject } from "../classify";
 import type { AnyCase } from "../facts";
 import { client } from "../rpc";
 import { analyzeApprovals } from "./approvals";
+import { delegateOf } from "./common";
 import { analyzeMessage, analyzeTxRequest, analyzeTypedData } from "./sign";
 import { analyzeTx } from "./tx";
 
@@ -24,7 +25,7 @@ export async function analyze(subject: Subject, fallbackChain: ChainKey, stage: 
     }
     case "address": {
       const code = await client(chain).getCode({ address: subject.address as Address }).catch(() => undefined);
-      if (code && code !== "0x")
+      if (code && code !== "0x" && !delegateOf(code))
         throw new UserError("That's a contract, not a wallet. Paste a wallet address, a transaction hash, or a signature request.");
       return analyzeApprovals(subject.address, chain, stage);
     }
