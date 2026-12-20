@@ -24,6 +24,15 @@ live("live analyzers", () => {
     expect(c.summary.headline).toMatch(/^Its contract .+ swapped .+ WETH for .+ USDC$/);
     expect(c.changes.every((x) => x.owner)).toBe(true);
   });
+  it("plain ETH drain from a 7702-delegated wallet", async () => {
+    const c = await analyzeTx("0x229790b8895f36e3bc878d421162b2e6d2ae95d5fe82f687d599813e6b29f7f4", "ethereum");
+    expect(c.from.isContract).toBe(false);
+    expect(c.from.delegate?.name).toBe("MetaMask 7702 Delegator");
+    expect(c.summary.headline).toMatch(/^Sent 2\.0802 ETH to 0x7d3f/);
+    expect(c.summary.detail).toMatch(/sent a plain transfer to/);
+    expect(c.summary.level).toBe("caution");
+    expect(c.flags.map((f) => f.title)).toEqual(expect.arrayContaining(["Sent to an unknown wallet", "The sender is a 7702 smart account"]));
+  });
   it("typed data permit2 to an EOA", async () => {
     const c = await analyzeTypedData(
       {

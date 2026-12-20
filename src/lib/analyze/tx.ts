@@ -205,6 +205,12 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
       title: "Internal ETH transfers weren't checked",
       detail: "The call trace wasn't available, so ETH a contract may have paid back isn't shown. Check the explorer link before assuming nothing came back.",
     });
+  if (from.delegate)
+    flags.push({
+      severity: "info",
+      title: "The sender is a 7702 smart account",
+      detail: `${from.label} is an ordinary wallet whose code points to ${from.delegate.name ?? shortAddr(from.delegate.address)} (EIP-7702). Its own key still signs, and this transaction was signed with it.`,
+    });
   if (actor)
     flags.push({
       severity: "info",
@@ -229,7 +235,9 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
       level,
       headline,
       // "execute (Universal Router) on Uniswap Universal Router v2" says the contract twice: drop the hint once it's named.
-      detail: `${from.label} called ${to?.name ? method.replace(/\s*\(.*\)$/, "") : method} on ${to?.label ?? "a new contract"} · ${fmtDate(Number(block.timestamp))}`,
+      detail: `${
+        tx.input === "0x" && to ? `${from.label} sent a plain transfer to ${to.label}` : `${from.label} called ${to?.name ? method.replace(/\s*\(.*\)$/, "") : method} on ${to?.label ?? "a new contract"}`
+      } · ${fmtDate(Number(block.timestamp))}`,
       stats: [
         { label: "Status", value: status === "success" ? "Succeeded" : "Reverted", tone: status === "success" ? "good" : "bad" },
         { label: "Assets moved", value: fmtNumber(movements.length, 0) },
@@ -408,7 +416,7 @@ function headlineFor(
   if (actor && outs.length && ins.length) return `Its contract ${actor.label} swapped ${list(outs)} for ${list(ins)}`;
   if (outs.length && ins.length) return `Swapped ${list(outs)} for ${list(ins)}`;
   if (outs.length && elsewhere) return `Swapped ${list(outs)} for ${list(elsewhere.ins)}, paid to ${elsewhere.party.label}`;
-  if (outs.length) return `Sent ${list(outs)}${to ? ` via ${to.label}` : ""}`;
+  if (outs.length) return `Sent ${list(outs)}${to ? ` ${to.isContract ? "via" : "to"} ${to.label}` : ""}`;
   if (ins.length) return `Received ${list(ins)}`;
   if (approvals.length) return `Granted ${approvals.length} approval${approvals.length === 1 ? "" : "s"}`;
   return `Called ${method}${to ? ` on ${to.label}` : ""}`;
@@ -443,5 +451,11 @@ function txFlags(ctx: {
     else if (!spender?.known && unlimited)
       flags.push({ severity: "warn", title: `Unlimited ${symbol} approval granted`, detail: `${spender?.label ?? "An unknown contract"} can move every ${symbol} this wallet holds, now and later.` });
   }
+  if (outs.length && !ins.length && ctx.to && !ctx.to.known && ctx.to.isContract === false && !ctx.approvals.length)
+    flags.push({
+      severity: "warn",
+      title: "Sent to an unknown wallet",
+      detail: `${outs.map((o) => o.symbol).join(", ")} went to ${ctx.to.label}, a wallet Signet has no label for. One transaction can't show whether the owner meant it. If they didn't, the key or seed phrase is exposed: anything left in the wallet should move to a new one.`,
+    });
   return flags;
 }
