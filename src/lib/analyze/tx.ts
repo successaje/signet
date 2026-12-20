@@ -226,7 +226,8 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
     summary: {
       level,
       headline,
-      detail: `${from.label} called ${method} on ${to?.label ?? "a new contract"} · ${fmtDate(Number(block.timestamp))}`,
+      // "execute (Universal Router) on Uniswap Universal Router v2" says the contract twice: drop the hint once it's named.
+      detail: `${from.label} called ${to?.name ? method.replace(/\s*\(.*\)$/, "") : method} on ${to?.label ?? "a new contract"} · ${fmtDate(Number(block.timestamp))}`,
       stats: [
         { label: "Status", value: status === "success" ? "Succeeded" : "Reverted", tone: status === "success" ? "good" : "bad" },
         { label: "Assets moved", value: fmtNumber(movements.length, 0) },
