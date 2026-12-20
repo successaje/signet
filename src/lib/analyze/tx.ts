@@ -79,10 +79,11 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   const toName = labels?.data?.to_label?.entity_name;
   if (fromName) parties.get(tx.from.toLowerCase())!.name ??= fromName;
   if (toName && tx.to) parties.get(tx.to.toLowerCase())!.name ??= toName;
-  await namePools(chain, parties, receipts);
+  const tags = await namePools(chain, parties, receipts);
   for (const [addr, p] of parties)
     if (WETH_LIKE.has(addr)) {
-      p.name = "WETH contract (wrap / unwrap)";
+      p.name = "WETH contract";
+      tags.set(addr, "Wrap / unwrap");
       p.label = p.name;
     }
 
@@ -115,6 +116,7 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
         address: a === zeroAddress ? zeroAddress : getAddress(a),
         label: a === focus ? "You" : a === zeroAddress ? "Minted / burned" : (p?.name ?? shortAddr(getAddress(a))),
         role,
+        tag: tags.get(a),
       };
       nodeOf.set(a, n);
     }
@@ -301,10 +303,14 @@ const POOL_FACTORIES: Record<string, string> = {
   "0x33128a8fc17869897dce68ed026d694621f6fdfd": "Uniswap V3",
 };
 
-/** Gives unnamed contracts that are AMM pairs a name from their two tokens, e.g. "Uniswap V3 pool · USDC / WETH". */
-async function namePools(chain: ChainKey, parties: Map<string, Party>, receipts: Receipt[]) {
+/**
+ * Names unnamed contracts that are AMM pairs from their two tokens ("USDC / WETH pool"), and returns
+ * the protocol, when the factory is a known one, as a tag for the diagram ("Uniswap V3").
+ */
+async function namePools(chain: ChainKey, parties: Map<string, Party>, receipts: Receipt[]): Promise<Map<string, string>> {
+  const tags = new Map<string, string>();
   const unnamed = [...parties.entries()].filter(([, p]) => p.isContract && !p.name).map(([a]) => a);
-  if (!unnamed.length) return;
+  if (!unnamed.length) return tags;
   const c = client(chain);
   const calls = unnamed.flatMap((a) => (["token0", "token1", "factory"] as const).map((functionName) => ({ address: a as Address, abi: poolAbi, functionName })));
   const res = await rpcStep(receipts, "pool token0 / token1 / factory", () => c.multicall({ contracts: calls, allowFailure: true })).catch(() => []);
@@ -312,14 +318,16 @@ async function namePools(chain: ChainKey, parties: Map<string, Party>, receipts:
     .map((a, i) => ({ a, t0: res[i * 3], t1: res[i * 3 + 1], f: res[i * 3 + 2] }))
     .filter((x) => x.t0?.status === "success" && x.t1?.status === "success")
     .map((x) => ({ a: x.a, t0: String(x.t0!.result).toLowerCase(), t1: String(x.t1!.result).toLowerCase(), f: x.f?.status === "success" ? String(x.f.result).toLowerCase() : "" }));
-  if (!pools.length) return;
+  if (!pools.length) return tags;
   const meta = await tokenMeta(chain, pools.flatMap((p) => [p.t0, p.t1])).catch(() => new Map());
   for (const p of pools) {
     const pair = `${meta.get(p.t0)?.symbol ?? shortAddr(p.t0)} / ${meta.get(p.t1)?.symbol ?? shortAddr(p.t1)}`;
     const party = parties.get(p.a)!;
-    party.name = `${POOL_FACTORIES[p.f] ? `${POOL_FACTORIES[p.f]} pool` : "Pool"} · ${pair}`;
+    party.name = `${pair} pool`;
     party.label = party.name;
+    tags.set(p.a, POOL_FACTORIES[p.f] ?? "Pool");
   }
+  return tags;
 }
 
 interface CallFrame {

@@ -86,6 +86,8 @@ export interface FlowNode {
   address: string;
   label: string;
   role: "focus" | "contract" | "wallet" | "burn" | "mint";
+  /** Replaces the role word on the node's second line, e.g. "Uniswap V3" for a pool. */
+  tag?: string;
 }
 
 export interface FlowEdge {

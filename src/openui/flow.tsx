@@ -101,13 +101,14 @@ export function FlowDiagram({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEd
           const r = ROLE[n.role];
           return (
             <motion.g key={n.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08, duration: 0.4 }}>
+              <title>{`${n.label}${n.tag ? ` · ${n.tag}` : ""} · ${n.address}`}</title>
               <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={2} fill="var(--surface)" stroke={r.ring} strokeWidth={n.role === "focus" ? 1.5 : 1} />
               <rect x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={2} fill={r.fill} />
               <text x={p.x + 14} y={p.y + 21} fontSize={13} fontWeight={560} fill="var(--ink)">
                 {truncate(n.label, 18)}
               </text>
               <text x={p.x + 14} y={p.y + 38} fontSize={10.5} fill="var(--muted)" fontFamily="var(--font-jetbrains)">
-                {r.tag} · {n.address.slice(0, 6)}…{n.address.slice(-4)}
+                {n.tag ?? r.tag} · {n.address.slice(0, 6)}…{n.address.slice(-4)}
               </text>
             </motion.g>
           );
