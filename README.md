@@ -37,6 +37,27 @@ Signet splits the job:
 - **The model only picks the screen.** It writes a few lines of [OpenUI Lang](https://www.openui.com) in which every value is a reference into those facts. It can arrange them. It can't make them up.
 - **You act in your own wallet.** Revoke buttons send calldata built by code to your wallet for review. Signet never holds keys.
 
+## How Signet compares
+
+Good tools already exist for parts of this. Each one answers one kind of question, for one kind of user:
+
+| | Signet | Wallet simulation (e.g. Rabby) | Revoke.cash | Block explorers (e.g. Etherscan) |
+| --- | --- | --- | --- | --- |
+| Explains a signature request before you sign | ✅ permission slip with worst case | ✅ inside that wallet | — | — |
+| Lists your live approvals, with revoke | ✅ ranked by value at risk | ✅ inside that wallet | ✅ | — |
+| Explains a past transaction | ✅ flow diagram and net balance changes | history for that wallet | — | raw: transfers and internal calls listed separately |
+| Install or switch wallet needed | no: paste into a web page | yes | no | no |
+| Plain-language answer to your own question | ✅ with follow-ups | — | — | — |
+
+What's different about Signet:
+
+- **One place for all three questions.** A wallet, a transaction or a signature request goes into the same box. You don't need to know which tool handles which.
+- **It answers with a screen, not a log.** Signet chooses the layout for the question (a table with revoke buttons, a flow diagram or a permission slip) instead of showing every answer the same way.
+- **It works with any wallet.** It doesn't replace your wallet or need an extension. Paste in what your wallet showed you, then sign or revoke in the wallet you already use.
+- **A model writes the answer, but can't change the numbers.** Unlike asking a chatbot, every value on the screen is computed by code and checked; the model only arranges it.
+
+Where the others are better: a wallet like Rabby warns you automatically at the moment you sign, without any copying and pasting. Revoke.cash covers far more chains than Signet's five. Signet suits the moment you stop and ask "wait, what is this?", and sharing that answer with someone who isn't an expert.
+
 ## Three questions, three screens
 
 | What have I approved? | What happened in this tx? | What am I about to sign? |
@@ -55,7 +76,7 @@ The **OpenUI Lang** tab on every answer shows exactly what the model wrote. `c` 
 ## What it understands
 
 - **Wallets:** an address, an ENS name, or an explorer link. Approvals are found from the wallet's history through Monid · Surf, plus a sweep of common tokens against known spenders. Current allowances are then read live in one multicall: ERC-20, NFT `setApprovalForAll`, and Permit2 (with expiry).
-- **Transactions:** a hash or an explorer link, on Ethereum, Base, Arbitrum, Optimism or Polygon. It decodes ERC-20, 721 and 1155 transfers, approvals, and WETH wrap/unwrap.
+- **Transactions:** a hash or an explorer link, on Ethereum, Base, Arbitrum, Optimism or Polygon. It decodes ERC-20, 721 and 1155 transfers, approvals, and WETH wrap/unwrap. ETH that contracts pay out inside a transaction (a router settling a swap, a refund) is read from a call trace, since it leaves no log. Liquidity pools are named by their token pair, and a wallet that trades through its own contract gets that contract's balances, clearly marked.
 - **Signature requests:** raw EIP-712 JSON, `eth_signTypedData_v4` envelopes, `eth_sendTransaction` requests and `personal_sign` messages. It recognises EIP-2612 and DAI permits, Permit2 single and batch permits, Seaport listings that pay you nothing, blind hash signing, and SIWE.
 
 ## Where Monid fits
