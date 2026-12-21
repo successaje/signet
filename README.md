@@ -9,6 +9,8 @@ Paste a wallet, a transaction or a signature request. Get back a working screen,
 
 <p align="center"><a href="https://signet-peach-nine.vercel.app"><b>Try it live → signet-peach-nine.vercel.app</b></a></p>
 
+> **Buildathon note:** the version entered before submissions closed (Dec 20) is tagged [`submission`](https://github.com/successaje/signet/tree/submission), and the demo video shows that version. Built since, on `main` and the live site: Safe, EIP-7702 and lookalike-address decoding, the `/api/check` endpoint, and the [real losses](#real-losses-and-what-signet-would-have-done) table. [See every change since the submission.](https://github.com/successaje/signet/compare/submission...main)
+
 <p align="center">
   <img src="docs/screens/landing.jpg" alt="Signet landing page" width="880" />
 </p>
