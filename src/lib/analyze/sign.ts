@@ -8,6 +8,7 @@ import type { Receipt } from "../monid";
 import { client } from "../rpc";
 import { decodeCall, type Decoded, type Grant, type Outflow } from "./calls";
 import { caseId, isFlagged, priceTokens, profileParties, rpcStep, tokenMeta } from "./common";
+import { decodeAuthorizations, decodeBatch, decodeDelegation } from "./eip7702";
 import { decodeSafeExec, decodeSafeTx, isSafeExec } from "./safe";
 
 type Stage = (text: string) => void;
@@ -73,6 +74,12 @@ export async function analyzeTypedData(data: TypedData, chain: ChainKey, signerH
     fields.push({ name: "You receive", value: paidToOfferer === 0n ? "Nothing" : paymentToken === "native" ? fmtToken(paidToOfferer, 18, CHAINS[chain].nativeSymbol) : `${paidToOfferer} units of ${shortAddr(paymentToken)}` });
     if (nfts && paidToOfferer === 0n)
       flags.push({ severity: "critical", title: "You'd give your NFTs away for nothing", detail: `This listing hands over ${nfts} NFT${nfts === 1 ? "" : "s"} and pays you zero. It's the most common NFT drainer signature.` });
+  } else if (pt === "Delegation" && str(m.delegate)) {
+    const d = decodeDelegation(m);
+    what = d.what;
+    headline = d.headline;
+    flags.push(...d.flags);
+    fields.push(...d.fields);
   } else if (pt === "SafeTx" && str(m.to) && verifying) {
     // A Safe owner's approval of a multisig transaction. The assets at stake are the Safe's, not the owner's.
     const d = decodeSafeTx(verifying, {
@@ -120,19 +127,30 @@ export async function analyzeTxRequest(req: TxRequest, chain: ChainKey, stage: S
   stage("Decoding the transaction calldata");
   // A Safe's execTransaction is decoded down to the call the Safe itself would make.
   const safeCall = isSafeExec(data);
+  const batch = req.calls?.length ? decodeBatch(req.calls) : null;
   let d: Decoded;
   try {
-    d = safeCall ? decodeSafeExec(to, data) : decodeCall(to, data, value);
+    d = batch ?? (safeCall ? decodeSafeExec(to, data) : decodeCall(to, data, value));
   } catch {
     d = decodeCall(to, data, value);
   }
   let what = d.what;
+  let headline = d.headline;
   grants.push(...d.grants);
   outflows.push(...d.outflows);
   flags.push(...d.flags);
   fields.push(...d.fields);
+  // A type-4 transaction also re-points the sender's address at a contract's code (EIP-7702).
+  if (req.authorizations?.length) {
+    const a = decodeAuthorizations(req.authorizations);
+    flags.unshift(...a.flags);
+    fields.unshift(...a.fields);
+    what = data === "0x" && !batch ? a.what : `${a.what} + ${what}`;
+    headline = a.headline ?? headline;
+  }
 
-  if (req.from) {
+  if (batch) fields.push({ name: "Simulation", value: "Not run: a batch runs as one unit in your wallet" });
+  else if (req.from) {
     stage("Simulating the call against the latest block");
     const c = client(chain);
     try {
@@ -146,12 +164,12 @@ export async function analyzeTxRequest(req: TxRequest, chain: ChainKey, stage: S
       else flags.push({ severity: "warn", title: "This transaction would fail", detail: "The simulation reverted, so you'd pay the network fee for nothing." });
     }
   }
-  if (!d.understood && data !== "0x")
+  if (!d.understood && data !== "0x" && !batch)
     flags.push({ severity: "warn", title: "Signet can't fully decode this call", detail: `It calls ${what} on ${shortAddr(to)}. Only continue if you trust that contract.` });
   if (data.length > 2) fields.push({ name: "Calldata", value: `${data.slice(0, 66)}${data.length > 66 ? "…" : ""}` });
   if (grants.length && what.startsWith("Contract call")) what = "Approval";
 
-  return assemble({ chain, format: "transaction", what, signer: safeCall ? to : req.from, grants, outflows, fields, flags, receipts, stage, callee: to, headline: d.headline });
+  return assemble({ chain, format: "transaction", what, signer: safeCall ? to : req.from, grants, outflows, fields, flags, receipts, stage, callee: to, headline });
 }
 
 /* ───────────────────────── raw messages (personal_sign / eth_sign) ───────────────────────── */

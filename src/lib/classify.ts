@@ -23,6 +23,10 @@ export interface TxRequest {
   data?: string;
   value?: string;
   chainId?: number | string;
+  /** EIP-5792 wallet_sendCalls: several calls the wallet runs together after one confirmation. */
+  calls?: { to: string; data?: string; value?: string }[];
+  /** EIP-7702 authorizations (type-4 transaction): each points the signer's address at a contract's code. */
+  authorizations?: { address: string; chainId?: number | string }[];
 }
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -78,6 +82,7 @@ function fromJson(json: unknown, chainHint?: ChainKey): Subject {
       if (isTypedData(parsed)) return typedData(parsed, chainHint, typeof signer === "string" ? signer : undefined);
     }
     if (method === "eth_sendTransaction" && isObject(params[0])) return fromJson(params[0], chainHint);
+    if (method === "wallet_sendCalls" && isObject(params[0])) return fromSendCalls(params[0], chainHint);
     if (method === "personal_sign" && typeof params[0] === "string")
       return { kind: "message", message: params[0], signer: typeof params[1] === "string" ? params[1] : undefined };
     if (method === "eth_sign" && typeof params[1] === "string")
@@ -92,6 +97,8 @@ function fromJson(json: unknown, chainHint?: ChainKey): Subject {
 
   if (isTypedData(json)) return typedData(json, chainHint);
 
+  if (isObject(json) && Array.isArray(json.calls)) return fromSendCalls(json, chainHint);
+
   if (isObject(json) && typeof json.to === "string" && ADDRESS.test(json.to)) {
     const request: TxRequest = {
       from: typeof json.from === "string" ? json.from : undefined,
@@ -100,10 +107,26 @@ function fromJson(json: unknown, chainHint?: ChainKey): Subject {
       value: json.value != null ? String(json.value) : undefined,
       chainId: (json.chainId as number | string | undefined) ?? undefined,
     };
+    const auths = Array.isArray(json.authorizationList) ? json.authorizationList.filter(isObject) : [];
+    const authorizations = auths
+      .map((a) => ({ address: String(a.address ?? a.contractAddress ?? ""), chainId: a.chainId as number | string | undefined }))
+      .filter((a) => ADDRESS.test(a.address));
+    if (authorizations.length) request.authorizations = authorizations;
     return { kind: "tx-request", request, chain: chainFromId(request.chainId) ?? chainHint };
   }
 
   return { kind: "unknown", reason: "That JSON isn't a typed-data signature request or a transaction request." };
+}
+
+function fromSendCalls(o: Record<string, unknown>, chainHint?: ChainKey): Subject {
+  const calls = (o.calls as unknown[])
+    .filter(isObject)
+    .filter((c) => typeof c.to === "string" && ADDRESS.test(c.to))
+    .map((c) => ({ to: c.to as string, data: typeof c.data === "string" ? c.data : "0x", value: c.value != null ? String(c.value) : undefined }));
+  if (!calls.length) return { kind: "unknown", reason: "That wallet_sendCalls request has no calls Signet can read." };
+  const from = typeof o.from === "string" ? o.from : undefined;
+  const chainId = (o.chainId as number | string | undefined) ?? undefined;
+  return { kind: "tx-request", request: { from, to: calls[0].to, data: "0x", chainId, calls }, chain: chainFromId(chainId) ?? chainHint };
 }
 
 function typedData(data: TypedData, chainHint?: ChainKey, signer?: string): Subject {

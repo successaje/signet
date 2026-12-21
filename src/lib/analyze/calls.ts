@@ -1,4 +1,4 @@
-import { decodeFunctionData, getAddress, parseAbi, type Hex } from "viem";
+import { decodeAbiParameters, decodeFunctionData, getAddress, parseAbi, type Hex } from "viem";
 import type { Flag } from "../facts";
 import { shortAddr } from "../format";
 import { erc20Abi, KNOWN_SELECTORS, nftAbi, PERMIT2, permit2Abi } from "../known";
@@ -38,7 +38,9 @@ const adminAbi = parseAbi([
   "function upgradeToAndCall(address newImplementation, bytes data)",
 ]);
 
-export function decodeCall(target: string, data: Hex, value: bigint): Decoded {
+const EXECUTE_7579 = "0xe9ae5c53"; // execute(bytes32 mode, bytes executionCalldata), used by 7702 smart accounts
+
+export function decodeCall(target: string, data: Hex, value: bigint, depth = 0): Decoded {
   const to = target.toLowerCase();
   const selector = data === "0x" ? "0x" : data.slice(0, 10).toLowerCase();
   const out: Decoded = {
@@ -120,6 +122,8 @@ export function decodeCall(target: string, data: Hex, value: bigint): Decoded {
           to: d.args[1] as string,
         });
       out.understood = true;
+    } else if (selector === EXECUTE_7579 && depth < 2) {
+      return decodeExecute(to, data, value, depth);
     } else if (selector === "0xf2fde38b") {
       const owner = getAddress(decodeFunctionData({ abi: adminAbi, data }).args[0] as string);
       out.what = "Ownership transfer";
@@ -146,5 +150,43 @@ export function decodeCall(target: string, data: Hex, value: bigint): Decoded {
   } catch {
     // Calldata that doesn't match its selector's ABI: leave it marked as not understood.
   }
+  return out;
+}
+
+/**
+ * ERC-7579 execute(mode, executionCalldata), the call a 7702 smart account (MetaMask's delegator among
+ * them) makes to itself. The first byte of mode is the call type: 0x00 one call, 0x01 a batch,
+ * 0xff a delegatecall. Each inner call is decoded like any other.
+ */
+function decodeExecute(account: string, data: Hex, value: bigint, depth: number): Decoded {
+  const [mode, exec] = decodeFunctionData({ abi: parseAbi(["function execute(bytes32 mode, bytes executionCalldata)"]), data }).args as [Hex, Hex];
+  const callType = mode.slice(2, 4);
+  const out: Decoded = { what: "Smart account execute", grants: [], outflows: [], flags: [], fields: [], understood: true };
+  if (value > 0n) out.outflows.push({ token: "native", amount: value, to: account });
+  if (callType === "ff") {
+    const target = getAddress(`0x${exec.slice(2, 42)}`);
+    out.what = "Smart account delegatecall";
+    out.headline = `Don't sign: this hands your account to ${shortAddr(target)}`;
+    out.flags.push({
+      severity: "critical",
+      title: "Delegatecall from your smart account",
+      detail: `${shortAddr(target)}'s code would run as your account, with full control of everything in it.`,
+    });
+    return out;
+  }
+  const calls: { target: string; value: bigint; callData: Hex }[] =
+    callType === "01"
+      ? [...(decodeAbiParameters([{ type: "tuple[]", components: [{ name: "target", type: "address" }, { name: "value", type: "uint256" }, { name: "callData", type: "bytes" }] }], exec)[0] as readonly { target: string; value: bigint; callData: Hex }[])]
+      : [{ target: `0x${exec.slice(2, 42)}`, value: BigInt(`0x${exec.slice(42, 106) || "0"}`), callData: `0x${exec.slice(106)}` as Hex }];
+  out.what = calls.length === 1 ? "Smart account execute (1 call)" : `Smart account batch of ${calls.length} calls`;
+  calls.forEach((c, i) => {
+    const d = decodeCall(c.target, c.callData, c.value, depth + 1);
+    out.grants.push(...d.grants);
+    out.outflows.push(...d.outflows);
+    out.flags.push(...d.flags);
+    out.fields.push({ name: `Call ${i + 1}`, value: `${d.what} on ${getAddress(c.target)}` }, ...d.fields);
+    out.understood &&= d.understood;
+    out.headline ??= d.headline;
+  });
   return out;
 }
