@@ -260,7 +260,8 @@ async function assemble(ctx: {
     const spender = parties.get(g.spender.toLowerCase()) ?? party(g.spender);
     const unlimited = g.amount === null || isUnlimited(g.amount, d);
     const bal = balanceOf.get(t);
-    const take = g.amount === null ? null : bal == null ? g.amount : unlimited || g.amount > bal ? bal : g.amount;
+    // With no signer to read a balance from, an unlimited grant has no meaningful dollar figure: it's all of it.
+    const take = g.amount === null || (unlimited && bal == null) ? null : bal == null ? g.amount : unlimited || g.amount > bal ? bal : g.amount;
     const price = prices.token.get(t);
     const worst = take == null || price == null ? null : toNumber(take, d) * price;
     return {
@@ -269,7 +270,7 @@ async function assemble(ctx: {
       amountText: g.amount === null ? "Every NFT in the collection" : unlimited ? `Unlimited ${m?.symbol ?? ""}`.trim() : fmtToken(g.amount, d, m?.symbol),
       unlimited,
       expiresText: g.expiration ? fmtRelative(g.expiration) : g.amount === null ? "until revoked" : "never",
-      worstCaseUsdText: g.amount === null ? "All NFTs in it" : worst == null ? "Unpriced" : fmtUsd(worst),
+      worstCaseUsdText: g.amount === null ? "All NFTs in it" : unlimited && bal == null ? `all your ${m?.symbol ?? "tokens"}` : worst == null ? "Unpriced" : fmtUsd(worst),
       kindLabel: g.kindLabel,
     };
   });
@@ -343,7 +344,7 @@ async function assemble(ctx: {
 
   const stats: Stat[] = [
     { label: "Grants access", value: permissions.length ? `${fmtNumber(permissions.length, 0)} token${permissions.length === 1 ? "" : "s"}` : "No", tone: permissions.length ? "warn" : "good" },
-    { label: "Worst case loss", value: permissions.length ? fmtUsd(worstTotal) : changes.length ? changes.map((x) => x.usdText).filter(Boolean).join(" + ") || "—" : "$0", tone: critical ? "bad" : permissions.length ? "warn" : "good" },
+    { label: "Worst case loss", value: permissions.some((p) => /^all /i.test(p.worstCaseUsdText)) ? "Everything it covers" : permissions.length ? fmtUsd(worstTotal) : changes.length ? changes.map((x) => x.usdText).filter(Boolean).join(" + ") || "—" : "$0", tone: critical ? "bad" : permissions.length ? "warn" : "good" },
     { label: "Expires", value: primary?.expiresText ?? "—", tone: primary?.expiresText === "never" ? "warn" : "neutral" },
   ];
 
