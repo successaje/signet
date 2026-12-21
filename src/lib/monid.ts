@@ -51,11 +51,13 @@ export async function monidRun<T>(
       cost?: { value?: number };
       providerResponse?: { httpStatus?: number };
       message?: string;
+      reason?: string;
     };
     receipt.costUsd = json.cost?.value ?? 0;
     const upstream = json.providerResponse?.httpStatus ?? res.status;
     if (json.status !== "COMPLETED" || upstream >= 400 || json.output == null) {
-      receipt.note = json.message ?? `upstream ${upstream}`;
+      // A BLOCKED run (e.g. the workspace wallet is empty) says why in `reason`.
+      receipt.note = json.message ?? (json.status === "BLOCKED" && json.reason ? `blocked: ${json.reason.split(":")[0]}` : `upstream ${upstream}`);
       return null;
     }
     receipt.ok = true;
