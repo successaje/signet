@@ -1,29 +1,16 @@
-import { decodeFunctionData, getAddress, hexToString, isHex, type Address, type Hex } from "viem";
+import { getAddress, hexToString, isHex, type Address, type Hex } from "viem";
 import { CHAINS, type ChainKey } from "../chains";
 import type { TxRequest, TypedData } from "../classify";
 import type { Change, Flag, Party, Permission, SignCase, Stat } from "../facts";
 import { fmtNumber, fmtRelative, fmtToken, fmtUsd, isUnlimited, shortAddr, toNumber } from "../format";
-import { erc20Abi, KNOWN_SELECTORS, nftAbi, PERMIT2, permit2Abi } from "../known";
+import { erc20Abi, PERMIT2 } from "../known";
 import type { Receipt } from "../monid";
 import { client } from "../rpc";
+import { decodeCall, type Decoded, type Grant, type Outflow } from "./calls";
 import { caseId, isFlagged, priceTokens, profileParties, rpcStep, tokenMeta } from "./common";
+import { decodeSafeExec, decodeSafeTx, isSafeExec } from "./safe";
 
 type Stage = (text: string) => void;
-
-interface Grant {
-  token: string;
-  spender: string;
-  amount: bigint | null; // null = every NFT in a collection
-  expiration?: number;
-  kindLabel: string;
-}
-
-interface Outflow {
-  token: string; // "native" or token address
-  amount: bigint | null; // null = NFT
-  tokenId?: string;
-  to?: string;
-}
 
 /* ───────────────────────── typed data (EIP-712) ───────────────────────── */
 
@@ -38,6 +25,7 @@ export async function analyzeTypedData(data: TypedData, chain: ChainKey, signerH
   const flags: Flag[] = [];
   let what = data.primaryType;
   let signer = signerHint ?? (str(m.owner) || str(m.holder) || str(m.offerer) || str(m.from)) ?? undefined;
+  let headline: string | undefined;
 
   stage(`Decoding an EIP-712 ${data.primaryType} request`);
   const pt = data.primaryType;
@@ -85,6 +73,27 @@ export async function analyzeTypedData(data: TypedData, chain: ChainKey, signerH
     fields.push({ name: "You receive", value: paidToOfferer === 0n ? "Nothing" : paymentToken === "native" ? fmtToken(paidToOfferer, 18, CHAINS[chain].nativeSymbol) : `${paidToOfferer} units of ${shortAddr(paymentToken)}` });
     if (nfts && paidToOfferer === 0n)
       flags.push({ severity: "critical", title: "You'd give your NFTs away for nothing", detail: `This listing hands over ${nfts} NFT${nfts === 1 ? "" : "s"} and pays you zero. It's the most common NFT drainer signature.` });
+  } else if (pt === "SafeTx" && str(m.to) && verifying) {
+    // A Safe owner's approval of a multisig transaction. The assets at stake are the Safe's, not the owner's.
+    const d = decodeSafeTx(verifying, {
+      to: str(m.to)!,
+      value: big(m.value),
+      data: (str(m.data) ?? "0x") as Hex,
+      operation: Number(m.operation ?? 0),
+      gasPrice: big(m.gasPrice),
+      gasToken: str(m.gasToken),
+      refundReceiver: str(m.refundReceiver),
+    });
+    if (signer) fields.push({ name: "Signed by (Safe owner)", value: signer });
+    signer = verifying;
+    what = d.what;
+    headline = d.headline;
+    grants.push(...d.grants);
+    outflows.push(...d.outflows);
+    flags.push(...d.flags);
+    fields.push(...d.fields);
+    if (!d.understood)
+      flags.push({ severity: "warn", title: "Signet can't fully decode the call inside", detail: "The Safe would call a contract Signet can't read. Only approve it if you know exactly what that call does." });
   } else {
     what = `${pt} (unrecognised type)`;
     flags.push({ severity: "warn", title: "Signet can't model this signature type", detail: "Read every field below and only sign if you trust the site that asked." });
@@ -94,7 +103,7 @@ export async function analyzeTypedData(data: TypedData, chain: ChainKey, signerH
   for (const [k, v] of Object.entries(m)) if (typeof v !== "object") fields.push({ name: k, value: String(v) });
   if (domain.name) fields.unshift({ name: "Requested by contract", value: `${domain.name}${verifying ? ` (${shortAddr(verifying)})` : ""}` });
 
-  return assemble({ chain, format: "typed-data", what, signer, grants, outflows, fields, flags, receipts, stage });
+  return assemble({ chain, format: "typed-data", what, signer, grants, outflows, fields, flags, receipts, stage, headline });
 }
 
 /* ───────────────────────── transaction requests ───────────────────────── */
@@ -108,36 +117,20 @@ export async function analyzeTxRequest(req: TxRequest, chain: ChainKey, stage: S
   const outflows: Outflow[] = [];
   const flags: Flag[] = [];
   const fields: { name: string; value: string }[] = [{ name: "To", value: getAddress(to) }];
-  const selector = data === "0x" ? "0x" : data.slice(0, 10);
-  let what = KNOWN_SELECTORS[selector] ?? `Contract call ${selector}`;
-
   stage("Decoding the transaction calldata");
-  if (value > 0n) outflows.push({ token: "native", amount: value, to });
+  // A Safe's execTransaction is decoded down to the call the Safe itself would make.
+  const safeCall = isSafeExec(data);
+  let d: Decoded;
   try {
-    if (to === PERMIT2) {
-      const d = decodeFunctionData({ abi: permit2Abi, data });
-      if (d.functionName === "approve") grants.push({ token: d.args[0] as string, spender: d.args[1] as string, amount: d.args[2] as bigint, expiration: Number(d.args[3]), kindLabel: "Permit2 allowance" });
-    } else if (selector === "0xa22cb465") {
-      const d = decodeFunctionData({ abi: nftAbi, data });
-      if (d.functionName === "setApprovalForAll") {
-        if (d.args[1]) grants.push({ token: to, spender: d.args[0] as string, amount: null, kindLabel: "Collection-wide NFT access" });
-        else flags.push({ severity: "info", title: "This removes an approval", detail: "Revoking access is always safe." });
-      }
-    } else if (selector === "0x42842e0e") {
-      const d = decodeFunctionData({ abi: nftAbi, data });
-      outflows.push({ token: to, amount: null, tokenId: String(d.args[2]), to: d.args[1] as string });
-    } else if (["0x095ea7b3", "0x39509351", "0xa9059cbb", "0x23b872dd"].includes(selector)) {
-      const d = decodeFunctionData({ abi: erc20Abi, data });
-      if (d.functionName === "approve" || d.functionName === "increaseAllowance") {
-        const amount = d.args[1] as bigint;
-        if (amount === 0n) flags.push({ severity: "info", title: "This removes an approval", detail: "Setting an allowance to zero is always safe." });
-        else grants.push({ token: to, spender: d.args[0] as string, amount, kindLabel: "Spend permission" });
-      } else if (d.functionName === "transfer") outflows.push({ token: to, amount: d.args[1] as bigint, to: d.args[0] as string });
-      else if (d.functionName === "transferFrom") outflows.push({ token: to, amount: d.args[2] as bigint, to: d.args[1] as string });
-    }
+    d = safeCall ? decodeSafeExec(to, data) : decodeCall(to, data, value);
   } catch {
-    // Unknown calldata: simulation below still shows whether it would revert.
+    d = decodeCall(to, data, value);
   }
+  let what = d.what;
+  grants.push(...d.grants);
+  outflows.push(...d.outflows);
+  flags.push(...d.flags);
+  fields.push(...d.fields);
 
   if (req.from) {
     stage("Simulating the call against the latest block");
@@ -148,15 +141,17 @@ export async function analyzeTxRequest(req: TxRequest, chain: ChainKey, stage: S
     } catch (error) {
       const reason = error instanceof Error ? (error as { shortMessage?: string }).shortMessage ?? error.message : "reverted";
       fields.push({ name: "Simulation", value: `Would revert: ${reason.slice(0, 140)}` });
-      flags.push({ severity: "warn", title: "This transaction would fail", detail: "The simulation reverted, so you'd pay the network fee for nothing." });
+      if (safeCall)
+        flags.push({ severity: "info", title: "Not executable yet", detail: "The simulation reverted. For a Safe this usually means not every owner signature is in yet." });
+      else flags.push({ severity: "warn", title: "This transaction would fail", detail: "The simulation reverted, so you'd pay the network fee for nothing." });
     }
   }
-  if (!grants.length && !outflows.length && data !== "0x")
+  if (!d.understood && data !== "0x")
     flags.push({ severity: "warn", title: "Signet can't fully decode this call", detail: `It calls ${what} on ${shortAddr(to)}. Only continue if you trust that contract.` });
   if (data.length > 2) fields.push({ name: "Calldata", value: `${data.slice(0, 66)}${data.length > 66 ? "…" : ""}` });
   if (grants.length && what.startsWith("Contract call")) what = "Approval";
 
-  return assemble({ chain, format: "transaction", what, signer: req.from, grants, outflows, fields, flags, receipts, stage, callee: to });
+  return assemble({ chain, format: "transaction", what, signer: safeCall ? to : req.from, grants, outflows, fields, flags, receipts, stage, callee: to, headline: d.headline });
 }
 
 /* ───────────────────────── raw messages (personal_sign / eth_sign) ───────────────────────── */
@@ -229,6 +224,8 @@ async function assemble(ctx: {
   receipts: Receipt[];
   stage: Stage;
   callee?: string;
+  /** A decoder's own headline, for calls that aren't about tokens. A drainer headline still wins. */
+  headline?: string;
 }): Promise<SignCase> {
   const { chain, grants, outflows, flags, receipts } = ctx;
   const info = CHAINS[chain];
@@ -332,7 +329,9 @@ async function assemble(ctx: {
   const level = critical ? "danger" : warn ? "caution" : "safe";
   const worstTotal = permissions.reduce((s, p) => s + (Number(p.worstCaseUsdText.replace(/[^0-9.]/g, "")) || 0), 0);
   const primary = permissions[0];
-  const headline = critical
+  const headline = ctx.headline && !(critical && primary)
+    ? ctx.headline
+    : critical
     ? primary
       ? `Don't sign: ${primary.spender.label} could take ${primary.worstCaseUsdText === "Unpriced" ? primary.amountText : primary.worstCaseUsdText}`
       : "Don't sign this"
