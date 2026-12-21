@@ -3,6 +3,7 @@ import { CHAINS, traceUrl, type ChainKey } from "../chains";
 import type { Change, Flag, FlowEdge, FlowNode, Party, TxCase } from "../facts";
 import { fmtDate, fmtNumber, fmtToken, fmtUsd, isUnlimited, shortAddr, toNumber } from "../format";
 import { eventsAbi, KNOWN_SELECTORS } from "../known";
+import { checkRecipients } from "./lookalike";
 import { monidRun, type Receipt } from "../monid";
 import { client } from "../rpc";
 import { caseId, isFlagged, priceTokens, profileParties, rpcStep, tokenMeta } from "./common";
@@ -195,6 +196,11 @@ export async function analyzeTx(hash: string, chain: ChainKey, perspective?: str
   const to = tx.to ? (parties.get(tx.to.toLowerCase()) ?? null) : null;
 
   const flags = txFlags({ status, changes, approvals, parties, meta, focus, to });
+  // Address poisoning, after the fact: did the focus wallet pay an address that only looks familiar?
+  const paid = [...new Set(movements.filter((m) => m.from.toLowerCase() === focus && parties.get(m.to.toLowerCase())?.isContract === false).map((m) => m.to.toLowerCase()))];
+  const look = await checkRecipients(chain, focus, paid, receipts);
+  flags.unshift(...look.flags.filter((f) => f.severity === "critical"));
+  flags.push(...look.flags.filter((f) => f.severity !== "critical" && f.severity !== "info"));
   const outs = changes.filter((x) => x.direction === "out");
   const ins = changes.filter((x) => x.direction === "in");
   const level = flags.some((f) => f.severity === "critical") ? "danger" : flags.some((f) => f.severity === "warn") ? "caution" : "safe";

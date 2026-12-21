@@ -9,6 +9,7 @@ import { client } from "../rpc";
 import { decodeCall, type Decoded, type Grant, type Outflow } from "./calls";
 import { caseId, isFlagged, priceTokens, profileParties, rpcStep, tokenMeta } from "./common";
 import { decodeAuthorizations, decodeBatch, decodeDelegation } from "./eip7702";
+import { checkRecipients } from "./lookalike";
 import { decodeSafeExec, decodeSafeTx, isSafeExec } from "./safe";
 
 type Stage = (text: string) => void;
@@ -341,6 +342,14 @@ async function assemble(ctx: {
     else if (!p.spender.known && p.unlimited)
       flags.push({ severity: "warn", title: `Unlimited access for an unrecognised contract`, detail: `${p.spender.label} could take ${p.token.symbol} from this wallet at any time until you revoke it.` });
   }
+
+  // Address poisoning: does any recipient only look like an address the signer knows?
+  const recipients = outflows.map((o) => o.to).filter((t): t is string => Boolean(t) && t !== ctx.callee);
+  const look = await checkRecipients(chain, signer, recipients, receipts);
+  flags.unshift(...look.flags.filter((f) => f.severity === "critical"));
+  flags.push(...look.flags.filter((f) => f.severity !== "critical"));
+  ctx.fields.push(...look.fields);
+  if (look.suspect && !ctx.headline) ctx.headline = `Don't send: ${shortAddr(getAddress(look.suspect))} only looks like an address you know`;
 
   const critical = flags.some((f) => f.severity === "critical");
   const warn = flags.some((f) => f.severity === "warn");
