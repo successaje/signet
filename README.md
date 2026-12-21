@@ -58,6 +58,28 @@ What's different about Signet:
 
 Where the others are better: a wallet like Rabby warns you automatically at the moment you sign, without any copying and pasting. Revoke.cash covers far more chains than Signet's five. Signet suits the moment you stop and ask "wait, what is this?", and sharing that answer with someone who isn't an expert.
 
+## Real losses, and what Signet would have done
+
+These are real incidents from the last three years. For each one, this says whether Signet would have caught it today, and what it still can't do. Claiming Signet stops everything would make it one more tool you can't trust.
+
+| What happened | Loss | How it worked | Signet today |
+| --- | --- | --- | --- |
+| A wallet signed a phishing **permit** for its spWETH, Sept 2024 ([Cointelegraph](https://cointelegraph.com/news/user-loses-32-million-sp-weth-sophisticated-phishing-attack), [The Block](https://www.theblock.co/news/regulation/2024-09-28-crypto-whale-loses-over-32-million-in-apparent-phishing-attack-318574)) | $32.4M | One off-chain permit signature let the attacker pull all 12,083 spWETH. No transaction, no gas, nothing for a wallet to simulate. | **Caught.** Signet decodes the permit, names the spender and shows the worst case. A plain-wallet or Monid-flagged spender gets a **Don't sign** stamp; an unrecognised contract gets an "unlimited access" warning. |
+| The largest phishing theft of 2025, also a **permit** ([Scam Sniffer](https://drops.scamsniffer.io/scam-sniffer-2025-crypto-phishing-losses-fall-83-to-84-million/)) | $6.5M | Same pattern. Permit and Permit2 signatures caused 38% of 2025's large phishing losses. | **Caught**, as above, for EIP-2612, DAI and Permit2 single and batch permits. |
+| A user signed an **EIP-7702 batch** that delegated their wallet and moved their tokens, Aug 2025 ([Cryptopolitan](https://www.cryptopolitan.com/eip-7702-user-loses-1-54m-phishing-attack/), [CoinCentral](https://coincentral.com/crypto-investor-hit-by-1-54m-loss-in-phishing-scam-using-eip-7702/)) | $1.54M | One prompt bundled several transfers and approvals through MetaMask's 7702 delegator. | **Not yet.** Signet doesn't decode 7702 authorizations or `wallet_sendCalls` batches. It does now recognise a wallet that is already delegated and says so. Decoding the batch is the next decoder to build. |
+| **Bybit**'s cold-wallet signers approved a transfer that was really a delegatecall, Feb 2025 ([NCC Group](https://www.nccgroup.com/research/in-depth-technical-analysis-of-the-bybit-hack/), [Blockaid](https://blockaid.io/blog/the-15b-bybit-hack-explained-a-technical-breakdown)) | ~$1.5B | Injected JavaScript in the Safe web app showed a normal transfer while the hardware wallets signed a delegatecall that replaced the Safe's logic. | **Partly.** Signet decodes the raw request itself instead of trusting the page that sent it, which is the whole lesson here. But it doesn't decode Safe `execTransaction` yet, so it would say "can't fully decode this call" instead of "this hands your Safe to another contract". That decoder is planned. |
+| **Radiant Capital** signers approved an ownership transfer through malware, Oct 2024 ([Radiant post-mortem](https://medium.com/@RadiantCapital/radiant-post-mortem-fecd6cd38081), [Halborn](https://www.halborn.com/blog/post/explained-the-radiant-capital-hack-october-2024)) | ~$50M | Malware showed real transactions in the Safe UI and swapped in `transferOwnership` for the hardware wallets to blind-sign. | **Partly**, for the same reason as Bybit: an independent decode on a clean device helps, and Safe decoding is still missing. |
+| A trader copied a **lookalike address** from their history and sent 1,155 WBTC to it, May 2024 ([CoinDesk](https://www.coindesk.com/business/2024/05/03/exploiter-steals-68m-worth-of-crypto-through-address-poisoning)) | $68M | Address poisoning: the attacker sent a tiny transfer from an address with the same first and last characters as a real one. | **Not yet.** Signet shows the full recipient, but doesn't compare it with addresses the wallet has used. Flagging lookalikes is planned. |
+| A developer with years in crypto woke to an empty wallet, Dec 2026 ([post on X](https://x.com/aniketsahu_115/status/2134345509943030239)) | ~$3,200 | Their USDC was swapped to ETH, then 2.08 ETH sent out, all within 3 minutes. They signed nothing: the key itself had leaked. | **Can't prevent.** Nothing asks you to sign when someone has your key. After the fact, Signet reads the drain tx as *Sent 2.0802 ETH to 0x7d3f…*, flags the unknown recipient, and says to move what's left to a new wallet. |
+
+What this table shows:
+
+- **Signature phishing is the part Signet stops now.** It is also the most common kind of drain: 106,106 people lost $84M to it in 2025 alone ([Scam Sniffer](https://drops.scamsniffer.io/scam-sniffer-2025-crypto-phishing-losses-fall-83-to-84-million/)).
+- **The largest losses came from screens that lied.** At Bybit and Radiant, the interface showed one transaction and the device signed another. A second, independent decoder is exactly the defence; Signet needs Safe decoding to fill that role fully.
+- **Some losses have nothing to sign.** A leaked key or seed phrase can't be fixed by reading prompts. The honest help there is fast, plain answers about what happened.
+
+The gaps in the table are the roadmap, in order: EIP-7702 batches, Safe `execTransaction` (flagging delegatecall and owner changes), and lookalike recipients.
+
 ## Three questions, three screens
 
 | What have I approved? | What happened in this tx? | What am I about to sign? |
@@ -91,6 +113,64 @@ Monid is the data layer for everything the chain alone can't answer cheaply:
 | What tokens are worth | `defillama /free/prices/current/{coins}` | Value at risk, balance changes, worst cases |
 
 Every answer has a **Receipts** tab listing each Monid run and RPC read, with its time and cost. A full wallet scan costs about $0.024 in Monid credits.
+
+## Use Signet in your own app
+
+The decoder doesn't need the Signet web page. Anything that can send an HTTP request can ask for a verdict before a user signs: a wallet, a browser extension, a Discord or Telegram support bot, a backend that queues payouts.
+
+### `POST /api/check`: the verdict as JSON
+
+Facts only, with no model in the loop, so it answers faster than the app. Send what you would paste into Signet: a wallet, ENS name, transaction hash, explorer link or signature request.
+
+```bash
+curl -s https://signet-peach-nine.vercel.app/api/check \
+  -H 'content-type: application/json' \
+  -d '{"input": "0x229790b8895f36e3bc878d421162b2e6d2ae95d5fe82f687d599813e6b29f7f4"}'
+```
+
+```jsonc
+{
+  "level": "caution",                            // "safe" | "caution" | "danger"
+  "headline": "Sent 2.0802 ETH to 0x7d3f…6c9E",
+  "flags": [
+    { "severity": "warn", "title": "Sent to an unknown wallet", "detail": "…" },
+    { "severity": "info", "title": "The sender is a 7702 smart account", "detail": "…" }
+  ],
+  "case": { /* every computed fact: parties, balance changes, permissions, receipts */ }
+}
+```
+
+A signature request goes in as a string, the same JSON a wallet receives:
+
+```ts
+// Before showing "Sign" for an eth_signTypedData_v4 request
+const res = await fetch("https://signet-peach-nine.vercel.app/api/check", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ input: JSON.stringify(typedData), chain: "ethereum" }),
+});
+const { level, headline, flags, error } = await res.json();
+if (level === "danger") showBlockingWarning(headline, flags); // e.g. "Don't sign: 0x9a1d…6e11 could take all your USDC"
+```
+
+Errors come back as `{ error }`: status 400 for input Signet can't read, 502 when a chain read fails. `chain` is optional: `ethereum` (the default), `base`, `arbitrum`, `optimism` or `polygon`.
+
+### `POST /api/ask`: the full screen
+
+The app's own endpoint streams NDJSON: what Signet recognised, each analysis stage, the computed `case`, then the model's OpenUI Lang for the screen. Use it to show Signet's answer inside your product. Body: `{ input, question?, chain? }`.
+
+### Ways to plug it in
+
+- **Wallets and extensions:** call `/api/check` on every signature request and put the headline above the Sign button. Hold the button on `danger`.
+- **Support bots:** when someone pastes a tx hash and asks "was I drained?", reply with the headline and flags.
+- **Payout and treasury tools:** check each outgoing request before it goes to signers. This gives a second decoder that doesn't trust the page that built the request, which is what failed at Bybit and Radiant.
+- **People:** share a check as a link, e.g. [`/?sample=drainer`](https://signet-peach-nine.vercel.app/?sample=drainer) or `/?input=<tx hash or wallet>`. It opens straight into the answer.
+
+Notes:
+
+- The hosted endpoint is a demo and spends this project's Monid credits. For real traffic, [run your own copy](#run-it): `/api/check` needs no OpenUI key, and Monid adds labels, history and prices.
+- It doesn't send CORS headers, so call it from a server, a bot or an extension, not from another site's page.
+- The decoder lives in `src/lib/analyze` as plain TypeScript on viem, with no React. It isn't published to npm yet; until then, copy it or call the endpoint.
 
 ## Run it
 
